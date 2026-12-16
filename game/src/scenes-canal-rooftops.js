@@ -1,187 +1,240 @@
-// Canal bridge and rooftops: two layered postcards with a foreground
-// frame (bridge parapet, roof ridge) so differences hide in depth,
-// not on blank walls. Same seeded scatter on both copies.
+// scenes-canal-rooftops.js — postcards 1 and 6: the canal bridge at
+// opening time, and the rooftops at dusk. Each painter draws the true
+// postcard; the copy flips whichever lies the current set includes.
 
 import {
-  skyWash, disc, ring, box, poly, line, cloud, bird, windowGrid,
-  lampPost, signBoard, crate, barrel, waterShimmer, cobbles, bunting,
-  catSilhouette, personFigure, stringLights, ropeCoil, seeded,
+  PW, PH, lier, sky, sun, moon, stars, cloud, house, tree, lamp, cat,
+  sign, clockFace, bunting, water, boat, gull, steam, flowers, rect,
+  circ, ell, poly, line, rr, grain,
 } from './paint.js';
 
-function gabledHouse(c, x, y, w, h, wall, roof, seed) {
-  box(c, x, y, w, h, wall);
-  poly(c, [[x - 4, y], [x + w / 2, y - 34], [x + w + 4, y]], roof);
-  box(c, x + w / 2 - 9, y - 26, 18, 20, wall);
-  poly(c, [[x + w / 2 - 12, y - 26], [x + w / 2, y - 40], [x + w / 2 + 12, y - 26]], roof);
-  windowGrid(c, x + 10, y + 18, Math.max(2, Math.floor(w / 30)), Math.max(2, Math.floor(h / 52)),
-    30, 52, 15, 22, '#ffd98a', '#3a4a52', seed);
-  // shutters + drainpipe: designed structure for lies to hide in
-  for (let i = 0; i < Math.floor(w / 30); i++) {
-    box(c, x + 6 + i * 30, y + 18, 4, 22, 'rgba(30,40,44,0.55)');
-    box(c, x + 25 + i * 30, y + 18, 4, 22, 'rgba(30,40,44,0.55)');
+function paintCanal(c, env) {
+  const L = lier(env);
+  sky(c, '#f4cf9a', '#f7ecd2', 300);
+  sun(c, 84, 58, 26);
+  cloud(c, 190, 52, 0.9);
+  cloud(c, 452, 40, 0.7, 'rgba(255,244,224,0.9)');
+  gull(c, 150 + Math.sin(env.t * 0.4) * 16, 96, 1, env.t, 0);
+  gull(c, 470 + Math.cos(env.t * 0.33) * 14, 84, 0.8, env.t, 2);
+
+  // Clock tower behind the bridge.
+  rect(c, 274, 92, 56, 176, '#c8a37e');
+  poly(c, [[266, 94], [302, 44], [338, 94]], '#7a4a3a');
+  clockFace(c, 302, 122, 23, L('clock', 7, 8), 5);
+  rect(c, 292, 176, 20, 34, '#5b4030');
+
+  // Canal-side houses.
+  house(c, 8, 148, 112, 118, '#e3b48a', '#8a4f3d', {
+    cols: 2, rows: 2, lit: (i, j) => L('window', false, true) && i === 0 && j === 0 || (i === 1 && j === 1),
+  });
+  house(c, 128, 164, 96, 102, '#d9c39a', '#6e5a44', { cols: 2, rows: 2, lit: (i, j) => i === 0 && j === 1 });
+  house(c, 382, 160, 98, 106, '#cfa27e', '#7a4a3a', { cols: 2, rows: 2, lit: (i, j) => i === 1 && j === 0 });
+  house(c, 486, 146, 110, 120, '#e6c9a3', '#8a4f3d', { cols: 2, rows: 2, lit: () => false });
+  // Chimney pots on the right-hand house.
+  rect(c, 532, 112, 26, 22, '#a9714f');
+  rect(c, 536, 100, 7, 14, '#8a5a40');
+  if (!L('pots', false, true)) rect(c, 547, 100, 7, 14, '#8a5a40');
+  steam(c, 545, 96, env.t, 3, 0.8);
+  // Shop awning, right.
+  for (let i = 0; i < 6; i++) {
+    poly(c, [[492 + i * 17, 232], [509 + i * 17, 232], [505 + i * 17, 250], [488 + i * 17, 250]],
+      i % 2 ? '#f6efdd' : L('awning', '#b5452f', '#2f6f8f'));
   }
-  line(c, x + w - 5, y, x + w - 5, y + h, 'rgba(30,40,44,0.6)', 3);
+  rect(c, 496, 250, 92, 16, '#39566b');
+
+  tree(c, 246, 268, 0.95, '#5d8a52');
+  tree(c, 362, 268, 0.85, '#4d7c4a');
+
+  // Banks and water.
+  rect(c, 0, 264, PW, 38, '#9a8a6d');
+  rect(c, 0, 264, PW, 8, '#7d9b62');
+  water(c, 302, '#5e8f8a', '#33565e', 11);
+  ell(c, 302, 384, 74, 10, 'rgba(20,40,44,0.35)');
+
+  // The boat, mid-canal.
+  boat(c, 302, 344, 1.15, '#7a3b2e', L('cabin', '#b5452f', '#2f6f8f'));
+  line(c, 356, 338, 356, 296, '#5b4030', 3);
+  poly(c, [[356, 296], [380, 303], [356, 312]], L('flag', '#e8b13c', '#7a4a8a'));
+  circ(c, 262, 352, 9, '#f6efdd');
+  circ(c, 262, 352, 5, '#b5452f');
+
+  // Ducks keeping station on the left.
+  const ducks = L('ducks', 3, 2);
+  for (let i = 0; i < ducks; i++) {
+    const dx = 96 + i * 44, dy = 366 + (i % 2) * 12;
+    ell(c, dx, dy, 16, 9, '#f2ead8');
+    circ(c, dx + 14, dy - 8, 7, '#3d6b4f');
+    poly(c, [[dx + 19, dy - 8], [dx + 28, dy - 5], [dx + 19, dy - 3]], '#e8a13c');
+    ell(c, dx - 22, dy + 8, 18, 3, 'rgba(255,255,255,0.35)');
+  }
+
+  // Bridge: a shallow arc with a railing, lamps, and bunting between them.
+  c.fillStyle = '#8a6a52';
+  c.beginPath();
+  c.moveTo(120, 302);
+  c.quadraticCurveTo(302, 212, 484, 302);
+  c.lineTo(484, 316);
+  c.quadraticCurveTo(302, 238, 120, 316);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = '#5b4030';
+  c.lineWidth = 4;
+  c.beginPath();
+  c.moveTo(126, 292);
+  c.quadraticCurveTo(302, 206, 478, 292);
+  c.stroke();
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    const x = 126 + t * 352;
+    const y = (1 - t) * (1 - t) * 292 + 2 * (1 - t) * t * 206 + t * t * 292;
+    line(c, x, y, x, y + 20, '#5b4030', 3);
+  }
+  lamp(c, 190, 268, !L('lamp', false, true), 0.95);
+  lamp(c, 414, 268, true, 0.95);
+  const flags = ['#b5452f', '#e8b13c', '#2f6f8f', '#4d7c4a', '#e8b13c', '#b5452f', '#2f6f8f', '#4d7c4a', '#e8b13c'];
+  flags[4] = L('bunting', '#e8b13c', '#7a4a8a');
+  bunting(c, 190, 214, 414, 214, flags, 9, 30);
+
+  // Towpath sign and the cat on the parapet.
+  line(c, 92, 302, 92, 262, '#5b4030', 5);
+  sign(c, 22, 240, 140, L('sign', 'MORNING MARKET', 'MARKET'), '#274b4b', '#f6efdd', 15);
+  if (L('cat', false, true)) cat(c, 430, 262, 0.95, '#20242b', 'walk');
+  else cat(c, 406, 262, 0.95, '#20242b', 'sit');
+  flowers(c, 21, 270, 296, 26, ['#e8b13c', '#d96a7a', '#f6efdd']);
+  grain(c, 5);
 }
 
-export function paintCanal(c, v, t) {
-  skyWash(c, 600, 560, [[0, '#8fd0c8'], [0.42, '#f2e3b8'], [0.62, '#e8a87a'], [1, '#2e6a72']]);
-  disc(c, 300, 150, 46, '#fff3c8');
-  disc(c, 300, 150, 62, 'rgba(255,243,200,0.35)');
-  cloud(c, 110, 70, 1, 'rgba(255,250,235,0.85)');
-  cloud(c, 480, 52, 0.8, 'rgba(255,250,235,0.8)');
-  bird(c, 180, 96, 1, '#2e4a4a', t * 2);
-  bird(c, 420, 82, 0.85, '#2e4a4a', t * 2 + 2);
-  if (v.has('extra-heron')) bird(c, 352, 104, 1.25, '#1e3a3a', 0.6);
-  // distant clock tower between the houses
-  box(c, 282, 150, 36, 190, '#7a8a8a');
-  poly(c, [[276, 150], [300, 108], [324, 150]], '#3f6a6a');
-  disc(c, 300, 186, 17, '#f4ead2'); ring(c, 300, 186, 17, '#3a2c20', 3);
-  const ha = v.has('tower-clock') ? 2.4 : -1.1;
-  line(c, 300, 186, 300 + Math.sin(ha) * 11, 186 - Math.cos(ha) * 11, '#3a2c20', 3);
-  line(c, 300, 186, 300 + 9, 186 + 5, '#3a2c20', 2.4);
-  // gabled rows, left and right, overlapping in depth
-  gabledHouse(c, -14, 190, 92, 210, '#b45a44', '#4a3a4a', 11);
-  gabledHouse(c, 72, 168, 88, 232, '#d98a4a', '#5a3a3a', 23);
-  gabledHouse(c, 154, 196, 80, 204, '#8a6a8a', '#3a3a52', 37);
-  gabledHouse(c, 366, 196, 80, 204, '#4a7a7a', '#3a3a52', 41);
-  gabledHouse(c, 440, 168, 88, 232, '#c96f4a', '#4a3a4a', 53);
-  gabledHouse(c, 522, 190, 92, 210, '#7a9a6a', '#5a3a3a', 67);
-  if (v.has('dark-window')) box(c, 96, 240, 15, 22, '#2e3438');
-  // awnings over the quayside shops
-  for (const [x, col] of [[8, '#3f7a6b'], [168, '#b8452f'], [380, '#e8a33d'], [536, '#4a6a9a']]) {
-    poly(c, [[x, 352], [x + 58, 352], [x + 50, 374], [x + 8, 374]], col);
-  }
-  if (v.has('awning-colour')) poly(c, [[168, 352], [226, 352], [218, 374], [176, 374]], '#3f7a6b');
-  signBoard(c, 240, 330, 120, v.has('canal-sign') ? 'CANAL' : 'CANAL No 4', '#2e4a4a', '#f4ead2');
-  bunting(c, 30, 210, 300, 176, 34, ['#e87a5a', '#f2d06b', '#7fc97f', '#8ab4e8'], 11);
-  bunting(c, 300, 176, 570, 210, 34, ['#8ab4e8', '#e87a5a', '#f2d06b', '#7fc97f'], 11);
-  if (v.has('bunting-flag')) poly(c, [[292, 196], [310, 196], [301, 218]], '#2e2a3a');
-  // canal water with reflections
-  box(c, 0, 400, 600, 160, '#2e6a72');
-  box(c, 0, 400, 600, 10, '#e8c98a');
-  waterShimmer(c, 600, 412, 540, t, '#ffe9a8', 19);
-  waterShimmer(c, 600, 420, 550, t + 3, '#9ad8d0', 29);
-  for (const x of [70, 190, 410, 530]) {
-    c.globalAlpha = 0.28; box(c, x, 406, 26, 74, '#ffd98a'); c.globalAlpha = 1;
-  }
-  // moored boat, centre-left, bobbing on the shared clock
-  const bob = Math.sin(t * 1.6) * 3;
-  poly(c, [[150, 462 + bob], [300, 462 + bob], [272, 494 + bob], [178, 494 + bob]], '#5a3428');
-  box(c, 196, 430 + bob, 62, 32, v.has('boat-cabin') ? '#3f7a6b' : '#e8dcc0');
-  box(c, 206, 438 + bob, 14, 16, '#ffd98a'); box(c, 232, 438 + bob, 14, 16, '#ffd98a');
-  line(c, 268, 462 + bob, 268, 392 + bob, '#3a2a1c', 4);
-  poly(c, [[268, 392 + bob], [268, 430 + bob], [298, 430 + bob]],
-    v.has('pennant-colour') ? '#3f7a6b' : '#c0392b');
-  ropeCoil(c, 168, 478 + bob, 0.9, '#c9a86a');
-  if (!v.has('buoy-gone')) { disc(c, 452, 470, 15, '#e87a5a'); box(c, 438, 464, 28, 7, '#f4ead2'); }
-  if (v.has('extra-duck')) {
-    disc(c, 500, 512, 13, '#f2d06b'); disc(c, 512, 502, 8, '#f2d06b');
-    poly(c, [[518, 502], [530, 505], [518, 508]], '#e87a3a');
-  }
-  disc(c, 368, 500, 12, '#f4ead2'); disc(c, 379, 491, 7.5, '#f4ead2');
-  poly(c, [[385, 491], [396, 494], [385, 497]], '#e87a3a');
-  // foreground bridge parapet: the frame the hunt looks through
-  poly(c, [[0, 560], [0, 512], [170, 486], [430, 486], [600, 512], [600, 560]], '#4a3a34');
-  cobbles(c, 600, 500, 560, 71, 'rgba(240,220,190,0.16)');
-  for (let x = 18; x < 600; x += 42) box(c, x, 492 - Math.abs(300 - x) * 0.045, 9, 30, '#6a5248');
-  box(c, 0, 486, 600, 8, '#7a5f4f');
-  lampPost(c, 66, 512, 96, 'rgba(255,220,150,0.9)', t);
-  if (!v.has('lamp-gone')) lampPost(c, 522, 512, 96, 'rgba(255,220,150,0.9)', t);
-  crate(c, 104, 500, 34, '#8a6238');
-  if (v.has('extra-crate')) crate(c, 108, 468, 30, '#a87a48');
-  barrel(c, 452, 498, 28, 40, '#6b4830');
-  personFigure(c, 330, 540, 0.92, '#3f5a7a', '#e8a33d');
-  if (v.has('extra-cyclist')) personFigure(c, 212, 538, 0.88, '#7a3a4a', '#f4ead2');
-  if (!v.has('cat-gone')) catSilhouette(c, 402, 508, 0.9, '#241f2a');
-  stringLights(c, 66, 420, 530, 420, 26, 13, t);
-}
+function paintRooftops(c, env) {
+  const L = lier(env);
+  sky(c, '#3b3a63', '#c96a4a', 300);
+  stars(c, 31, 70, 150);
+  if (L('moon', false, true)) { circ(c, 512, 66, 26, '#f3ead2'); circ(c, 498, 58, 22, '#45406b'); }
+  else moon(c, 512, 66, 26, '#45406b');
+  cloud(c, 150, 70, 0.8, 'rgba(70,58,96,0.85)');
+  cloud(c, 380, 46, 0.6, 'rgba(70,58,96,0.8)');
 
-export function paintRooftops(c, v, t) {
-  skyWash(c, 600, 560, [[0, '#5a5a9a'], [0.45, '#d98a8a'], [0.72, '#f2c98a'], [1, '#4a3a4a']]);
-  disc(c, 472, 128, 40, '#ffe9b8');
-  cloud(c, 130, 84, 0.95, 'rgba(255,235,220,0.75)');
-  cloud(c, 330, 56, 0.7, 'rgba(255,235,220,0.65)');
-  starFieldTop(c);
-  bird(c, 210, 120, 0.9, '#2e2a44', t * 2.2);
-  if (v.has('extra-pigeon-flight')) bird(c, 268, 96, 0.8, '#2e2a44', 1.1);
-  // far skyline with a water tower
-  const rnd = seeded(97);
-  for (let x = -10; x < 600; x += 54) {
-    const h = 90 + rnd() * 90;
-    box(c, x, 330 - h, 50, h, 'rgba(74,62,92,0.85)');
-    windowGrid(c, x + 8, 342 - h, 2, 3, 20, 30, 10, 14, 'rgba(255,217,138,0.8)', 'rgba(46,42,68,0.8)', x + 300);
-  }
-  box(c, 508, 196, 44, 34, '#6a4a3a');
-  poly(c, [[504, 196], [530, 172], [556, 196]], '#4a3428');
-  line(c, 514, 230, 508, 300, '#4a3428', 5); line(c, 546, 230, 552, 300, '#4a3428', 5);
-  if (v.has('tower-sign')) signBoard(c, 500, 202, 60, 'TEA', '#f4ead2', '#6a4a3a');
-  // middle roofs: overlapping ridges, dormers, chimneys
-  const roofs = [
-    [-30, 360, 250, '#8a4a44', '#5a3438'], [180, 336, 260, '#a85a4a', '#6a3a3a'],
-    [400, 360, 240, '#7a5a6a', '#4a3648'],
-  ];
-  for (const [x, y, w, wall, roof] of roofs) {
-    box(c, x, y, w, 200, wall);
-    poly(c, [[x - 8, y], [x + w / 2, y - 74], [x + w + 8, y]], roof);
-    for (let i = 0; i < 7; i++) {
-      line(c, x + 14 + i * (w / 7), y - 6 - Math.abs(i - 3) * -2, x + w / 2, y - 70, 'rgba(30,20,26,0.25)', 2);
-    }
-    windowGrid(c, x + 26, y + 34, 4, 2, 52, 62, 24, 34, '#ffd98a', '#3a3040', x + 500);
-  }
-  if (v.has('dark-dormer')) box(c, 292, 302, 24, 32, '#2e2838');
-  box(c, 286, 296, 36, 40, '#a85a4a');
-  poly(c, [[282, 296], [304, 274], [326, 296]], '#6a3a3a');
-  if (!v.has('dark-dormer')) box(c, 292, 304, 24, 26, '#ffd98a');
-  // chimneys with shared-clock smoke
-  for (const [x, y] of [[96, 300], [238, 282], [452, 306]]) {
-    box(c, x, y, 30, 52, '#9a5a4a'); box(c, x - 4, y - 8, 38, 10, '#6a3f36');
-    for (let i = 0; i < 4; i++) {
-      const u = ((t * 0.14 + i * 0.25 + x / 600) % 1);
-      c.globalAlpha = 0.4 * (1 - u);
-      disc(c, x + 15 + u * 34, y - 18 - u * 62, 8 + u * 15, '#f4e8dc');
-      c.globalAlpha = 1;
+  // Far skyline with lit windows.
+  const far = [[0, 170, 90], [84, 140, 70], [150, 186, 96], [242, 128, 64], [302, 168, 88], [386, 146, 72], [454, 180, 84], [534, 152, 70]];
+  for (const [x, y, w] of far) {
+    rect(c, x, y, w, 300 - y, '#4a4468');
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) {
+      if ((i * 7 + j * 3 + x) % 3 !== 0) rect(c, x + 10 + i * (w - 26) / 2, y + 14 + j * 30, 9, 13, 'rgba(255,214,120,0.75)');
     }
   }
-  if (v.has('chimney-pot')) box(c, 246, 256, 14, 20, '#c96f4a');
-  // laundry line between chimneys
-  line(c, 126, 292, 238, 274, 'rgba(40,30,36,0.8)', 2.4);
-  const laundry = ['#f4ead2', '#e87a9a', '#8ab4e8', '#f2d06b'];
-  for (let i = 0; i < 4; i++) {
-    const x = 138 + i * 26, y = 288 - i * 4;
-    box(c, x, y, 20, 26, laundry[i]);
+  // Neon hotel sign on the left block.
+  sign(c, 18, 196, 128, L('neon', 'HOTEL LUNA', 'HOTEL'), '#33254d', '#ff9db0', 16);
+
+  // Water tower, right.
+  rect(c, 486, 196, 8, 74, '#3a3454');
+  rect(c, 528, 196, 8, 74, '#3a3454');
+  rr(c, 472, 138, 78, 62, 8);
+  c.fillStyle = '#6b4a5a';
+  c.fill();
+  poly(c, [[466, 140], [511, 112], [556, 140]], '#4a3450');
+  line(c, 472, 162, 550, 162, 'rgba(0,0,0,0.25)', 3);
+  line(c, 472, 182, 550, 182, 'rgba(0,0,0,0.25)', 3);
+
+  // Mid roofs.
+  poly(c, [[-10, 330], [150, 252], [320, 330], [320, 420], [-10, 420]], '#5a3f4a');
+  poly(c, [[280, 420], [280, 336], [452, 262], [614, 336], [614, 420]], '#4f3a52');
+  // Tile rows on the left roof; one patch changes colour in the copy.
+  for (let r = 0; r < 4; r++) {
+    line(c, 20 + r * 8, 330 - r * 18, 300 - r * 8, 330 - r * 18, 'rgba(0,0,0,0.18)', 3);
   }
-  if (v.has('laundry-colour')) box(c, 190, 280, 20, 26, '#7fc97f');
-  // pigeons on the ridge
-  for (const [x, y] of [[150, 322], [182, 312], [420, 330]]) {
-    disc(c, x, y, 10, '#8a93a8'); disc(c, x + 9, y - 7, 6, '#5a6a8a');
-    poly(c, [[x - 9, y], [x - 22, y + 5], [x - 8, y + 6]], '#6a7690');
+  poly(c, [[196, 300], [248, 276], [282, 292], [232, 318]], L('tiles', 'rgba(0,0,0,0)', 'rgba(47,111,143,0.55)'));
+
+  // Chimneys, aerials, a dish.
+  rect(c, 96, 238, 30, 44, '#7a5248');
+  rect(c, 100, 226, 9, 14, '#5f4038');
+  rect(c, 114, 226, 9, 14, '#5f4038');
+  steam(c, 110, 222, env.t, 3, 0.9);
+  rect(c, 420, 238, 30, 42, '#6e4a52');
+  if (!L('pots', false, true)) rect(c, 440, 224, 9, 16, '#543842');
+  rect(c, 426, 224, 9, 16, '#543842');
+  line(c, 340, 300, 340, 214, '#2c2c3c', 3);
+  line(c, 316, 232, 364, 232, '#2c2c3c', 3);
+  line(c, 322, 248, 358, 248, '#2c2c3c', 3);
+  const dishFlip = L('dish', 1, -1);
+  ell(c, 512, 292, 24, 15, '#9aa4ae');
+  line(c, 512, 292, 512 + 20 * dishFlip, 278, '#2c2c3c', 3);
+  circ(c, 512 + 20 * dishFlip, 278, 3.5, '#2c2c3c');
+  rect(c, 508, 300, 8, 26, '#3a3454');
+
+  // Dormer windows in the foreground roofs.
+  const dormer = (x, y, lit, curtain) => {
+    rect(c, x, y, 44, 52, '#6e5560');
+    poly(c, [[x - 5, y], [x + 22, y - 24], [x + 49, y]], '#3f3049');
+    rect(c, x + 9, y + 10, 26, 34, lit ? '#ffd97a' : '#2e3550');
+    if (curtain) { rect(c, x + 9, y + 10, 12, 34, curtain); }
+    line(c, x + 22, y + 10, x + 22, y + 44, 'rgba(30,30,40,0.5)', 2);
+  };
+  dormer(66, 330, L('window', true, false), null);
+  dormer(212, 344, true, L('curtain', '#b5452f', '#2f6f8f'));
+  dormer(486, 344, true, null);
+
+  // Washing line between the chimneys.
+  line(c, 126, 252, 420, 252, 'rgba(240,235,220,0.6)', 2);
+  const shirt = (x, col) => {
+    poly(c, [[x, 252], [x + 34, 252], [x + 42, 264], [x + 32, 272], [x + 32, 292], [x + 2, 292], [x + 2, 272], [x - 8, 264]], col);
+  };
+  shirt(160, L('shirt', '#e8e2d2', '#d96a7a'));
+  shirt(228, '#7a9bb5');
+  rect(c, 292, 252, 40, 30, '#c9a24a');
+  shirt(356, '#8a6ba8');
+
+  // String lights along the right ridge; one bulb lies.
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    const x = 300 + t * 290, y = 330 - Math.sin(t * Math.PI) * 34 + t * 6;
+    circ(c, x, y, 4.5, i === 4 ? L('bulb', '#ffd97a', '#7ad9c9') : '#ffd97a');
+    circ(c, x, y, 9, 'rgba(255,214,120,0.18)');
   }
-  if (v.has('extra-pigeon')) { disc(c, 214, 306, 10, '#8a93a8'); disc(c, 223, 299, 6, '#5a6a8a'); }
-  // aerials and a satellite dish
-  line(c, 356, 286, 356, 214, '#2e2838', 3.4);
-  for (const y of [226, 242, 258]) line(c, 334, y, 378, y, '#2e2838', 2.6);
-  if (v.has('aerial-bar')) line(c, 334, 274, 378, 274, '#2e2838', 2.6);
-  c.fillStyle = '#d8d2c4';
-  c.beginPath(); c.ellipse(66, 392, 30, 12, -0.7, 0, Math.PI * 2); c.fill();
-  line(c, 66, 392, 88, 372, '#8a8474', 3);
-  if (v.has('dish-colour')) { c.fillStyle = '#e87a5a'; c.beginPath(); c.ellipse(66, 392, 30, 12, -0.7, 0, Math.PI * 2); c.fill(); }
-  signBoard(c, 228, 452, 144, v.has('roof-sign') ? 'HOTEL' : 'HOTEL MOON', '#3a2c44', '#ffd98a');
-  // foreground ridge the viewer stands on
-  poly(c, [[0, 560], [0, 516], [300, 486], [600, 516], [600, 560]], '#3a2c38');
-  for (let i = 0; i < 16; i++) line(c, i * 40, 528 - Math.abs(8 - i) * 2, i * 40 + 26, 560, 'rgba(240,220,200,0.14)', 3);
-  crate(c, 84, 496, 36, '#7a5a3a');
-  barrel(c, 470, 492, 28, 42, '#5a4030');
-  if (v.has('extra-planter')) { box(c, 150, 508, 44, 22, '#b45a44'); disc(c, 162, 502, 11, '#4a7a4a'); disc(c, 182, 498, 13, '#5a8a52'); }
-  personFigure(c, 520, 540, 0.9, '#33415e', '#e87a5a');
-  if (!v.has('cat-gone')) catSilhouette(c, 300, 500, 0.95, '#1d1826');
-  stringLights(c, 30, 452, 570, 452, 30, 13, t);
+
+  // Pigeons on the left ridge, and the cat walking the centre ridge.
+  const pigeons = L('pigeons', 4, 3);
+  for (let i = 0; i < pigeons; i++) {
+    const x = 120 + i * 34, y = 276 - i * 4;
+    ell(c, x, y, 11, 8, '#8b93a3');
+    circ(c, x + 10, y - 7, 5.5, '#5d6a7a');
+    poly(c, [[x - 10, y - 2], [x - 20, y - 8], [x - 18, y + 3]], '#6e7a8a');
+  }
+  if (L('cat', false, true)) cat(c, 356, 322, 1.05, '#14161c', 'walk');
+  else cat(c, 308, 322, 1.05, '#14161c', 'sit');
+  grain(c, 17);
 }
 
-function starFieldTop(c) {
-  const rnd = seeded(131);
-  for (let i = 0; i < 42; i++) {
-    c.globalAlpha = 0.25 + rnd() * 0.6;
-    disc(c, rnd() * 600, rnd() * 130, 1 + rnd() * 1.6, '#fff6d8');
-  }
-  c.globalAlpha = 1;
-}
+export const canal = {
+  id: 'canal', name: 'Canal Bridge', mood: 'morning', short: 'Canal',
+  paint: paintCanal,
+  diffs: [
+    { id: 'cabin', x: 302, y: 330, r: 36, msg: 'the boat cabin changed colour' },
+    { id: 'sign', x: 92, y: 254, r: 42, msg: 'the sign lost its first word' },
+    { id: 'cat', x: 418, y: 238, r: 34, msg: 'the cat got up and walked off' },
+    { id: 'awning', x: 542, y: 244, r: 38, msg: 'the shop awning changed colour' },
+    { id: 'lamp', x: 190, y: 200, r: 32, msg: 'the bridge lamp went out' },
+    { id: 'clock', x: 302, y: 122, r: 34, msg: 'the tower clock jumped an hour' },
+    { id: 'window', x: 42, y: 182, r: 30, msg: 'a window lit up before its time' },
+    { id: 'ducks', x: 140, y: 370, r: 40, msg: 'one duck slipped away' },
+    { id: 'bunting', x: 302, y: 232, r: 34, msg: 'a bunting flag changed colour' },
+    { id: 'pots', x: 545, y: 108, r: 28, msg: 'a chimney pot vanished' },
+    { id: 'flag', x: 366, y: 304, r: 26, msg: "the boat's flag changed colour" },
+  ],
+};
+
+export const rooftops = {
+  id: 'rooftops', name: 'Rooftops', mood: 'dusk', short: 'Roofs',
+  paint: paintRooftops,
+  diffs: [
+    { id: 'neon', x: 82, y: 210, r: 44, msg: 'the hotel sign lost its name' },
+    { id: 'cat', x: 330, y: 300, r: 38, msg: 'the cat moved along the ridge' },
+    { id: 'shirt', x: 177, y: 272, r: 34, msg: 'a shirt on the line changed colour' },
+    { id: 'moon', x: 512, y: 66, r: 36, msg: 'the moon turned its face' },
+    { id: 'window', x: 88, y: 356, r: 34, msg: 'a dormer window went dark' },
+    { id: 'dish', x: 512, y: 288, r: 34, msg: 'the dish swung to another satellite' },
+    { id: 'pigeons', x: 168, y: 268, r: 40, msg: 'a pigeon left the ridge' },
+    { id: 'tiles', x: 238, y: 296, r: 36, msg: 'a patch of roof tiles changed colour' },
+    { id: 'curtain', x: 234, y: 370, r: 30, msg: 'the dormer curtain changed colour' },
+    { id: 'bulb', x: 445, y: 300, r: 28, msg: 'one string bulb glows the wrong colour' },
+    { id: 'pots', x: 435, y: 232, r: 28, msg: 'a chimney pot vanished' },
+  ],
+};

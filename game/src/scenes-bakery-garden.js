@@ -1,254 +1,220 @@
-// Postcards three and four: the bakery before opening, the garden
-// party at noon. v holds the difference ids switched on for the copy.
+// scenes-bakery-garden.js — postcards 4 and 5: the bakery before opening
+// (lamps still on, bread already in the window) and a garden party laid
+// out and waiting for its guests.
 
 import {
-  skyWash, disc, ring, box, poly, line, cloud, bird, signBoard,
-  crate, catSilhouette, personFigure, seeded, stringLights, bunting,
-  shelfJars, tree, lampPost, grassTufts,
+  PW, PH, lier, sky, sun, cloud, house, tree, lamp, cat, sign, bunting,
+  steam, flowers, fence, rect, circ, ell, poly, line, rr, grain,
 } from './paint.js';
 
-function loaf(c, x, y, s, col) {
-  c.fillStyle = col;
-  c.beginPath(); c.ellipse(x, y, 26 * s, 14 * s, 0, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = 'rgba(120,70,30,0.65)'; c.lineWidth = 2.4 * s; c.lineCap = 'round';
-  for (const dx of [-13, 0, 13]) {
+function loaf(c, x, y, s, col = '#d9a45a') {
+  ell(c, x, y, 20 * s, 11 * s, col);
+  line(c, x - 10 * s, y - 7 * s, x - 4 * s, y - 2 * s, '#b97f3a', 2.4 * s);
+  line(c, x - 1 * s, y - 9 * s, x + 5 * s, y - 3 * s, '#b97f3a', 2.4 * s);
+  line(c, x + 8 * s, y - 7 * s, x + 13 * s, y - 2 * s, '#b97f3a', 2.4 * s);
+}
+
+function paintBakery(c, env) {
+  const L = lier(env);
+  sky(c, '#7a86b8', '#f2c99a', 280);
+  sun(c, 70, 210, 22, '#f7c948', 'rgba(247,201,72,0.3)');
+  cloud(c, 470, 48, 0.8, 'rgba(240,225,215,0.9)');
+  house(c, 8, 150, 96, 150, '#9a7a72', '#4a3a52', { cols: 2, rows: 2, lit: (i, j) => i === 1 && j === 0 });
+  house(c, 500, 142, 96, 158, '#8a6f7e', '#42324a', {
+    cols: 2, rows: 2, lit: (i, j) => L('window', true, false) && i === 0 && j === 0 || (i === 1 && j === 1),
+  });
+
+  // The bakery itself: cream front, big window, striped awning.
+  rect(c, 128, 108, 348, 192, '#f0dfc2');
+  poly(c, [[118, 110], [302, 52], [486, 110]], '#7a4a3a');
+  rect(c, 416, 58, 26, 40, '#a9714f');
+  steam(c, 429, 52, env.t, 4, 1);
+  sign(c, 162, 122, 280, L('sign', 'MILLER & SON · BAKERY', 'MILLER · BAKERY'), '#5f3a2a', '#f6efdd', 19);
+  for (let i = 0; i < 9; i++) {
+    poly(c, [[140 + i * 36, 162], [176 + i * 36, 162], [182 + i * 36, 186], [134 + i * 36, 186]],
+      i % 2 ? '#f6efdd' : L('awning', '#b5452f', '#37505e'));
+  }
+  // Window with shelves of bread, warm inside.
+  rect(c, 148, 192, 220, 96, '#8a5a38');
+  rect(c, 154, 198, 208, 84, L('glow', '#ffd97a', '#c9d4d9'));
+  rect(c, 154, 238, 208, 6, '#8a5a38');
+  loaf(c, 190, 228, 1);
+  loaf(c, 246, 228, 1, '#c98d45');
+  loaf(c, 302, 228, 1);
+  const rolls = L('rolls', 5, 4);
+  for (let i = 0; i < rolls; i++) circ(c, 182 + i * 40, 266, 13, '#e0aa5e');
+  // The cat asleep in the window corner — or sitting up in the copy.
+  if (L('cat', false, true)) cat(c, 338, 282, 0.8, '#20242b', 'sit');
+  else { ell(c, 334, 274, 22, 10, '#20242b'); circ(c, 352, 268, 9, '#20242b'); }
+  // Door with its little hanging sign.
+  rr(c, 392, 196, 62, 104, 6);
+  c.fillStyle = '#37505e';
+  c.fill();
+  rect(c, 402, 208, 42, 44, '#ffd97a');
+  circ(c, 444, 256, 3.5, '#e8c96a');
+  sign(c, 398, 262, 50, L('door', 'OPEN', 'SHUT'), '#f6efdd', '#5f3a2a', 13);
+  // Hanging pretzel sign on a bracket.
+  line(c, 128, 150, 92, 150, '#2c3540', 4);
+  line(c, 92, 150, 92, 168, '#2c3540', 3);
+  c.strokeStyle = L('pretzel', '#b97f3a', '#7a4a8a');
+  c.lineWidth = 7;
+  c.beginPath();
+  c.ellipse(92, 188, 17, 14, 0, 0, Math.PI * 2);
+  c.stroke();
+  line(c, 80, 180, 104, 198, L('pretzel', '#b97f3a', '#7a4a8a'), 6);
+  line(c, 104, 180, 80, 198, L('pretzel', '#b97f3a', '#7a4a8a'), 6);
+
+  // Pavement, lamp, bicycle, crates of flour.
+  rect(c, 0, 300, PW, PH - 300, '#8d7d6b');
+  rect(c, 0, 300, PW, 10, '#6e6053');
+  lamp(c, 66, 348, true, 1.05);
+  const bike = (x, y) => {
+    c.strokeStyle = '#2c3540';
+    c.lineWidth = 3.4;
+    for (const wx of [x - 30, x + 30]) { c.beginPath(); c.arc(wx, y, 17, 0, Math.PI * 2); c.stroke(); }
+    line(c, x - 30, y, x - 4, y - 26, '#7a3b2e', 4);
+    line(c, x - 4, y - 26, x + 24, y - 24, '#7a3b2e', 4);
+    line(c, x + 24, y - 24, x + 30, y, '#7a3b2e', 4);
+    line(c, x - 4, y - 26, x + 2, y, '#7a3b2e', 4);
+    line(c, x + 2, y, x - 30, y, '#7a3b2e', 4);
+    line(c, x - 12, y - 30, x + 4, y - 30, '#2c3540', 5);
+  };
+  bike(520, 356);
+  // Basket on the bicycle, full of flowers or empty in the copy.
+  poly(c, [[532, 322], [562, 322], [556, 344], [538, 344]], '#a97a4f');
+  if (!L('basket', false, true)) {
+    circ(c, 540, 318, 7, '#d96a7a');
+    circ(c, 552, 314, 7, '#e8b13c');
+    circ(c, 547, 322, 6, '#f6efdd');
+  }
+  rect(c, 150, 330, 52, 40, '#e8e2d2');
+  text2(c, 'FLOUR', 176, 352, 13, '#7a6a55');
+  rect(c, 208, 342, 44, 30, '#d9d2c2');
+  grain(c, 19);
+}
+
+function text2(c, str, x, y, size, fill) {
+  c.fillStyle = fill;
+  c.font = `700 ${size}px Georgia, serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(str, x, y);
+}
+
+function paintGarden(c, env) {
+  const L = lier(env);
+  sky(c, '#a8d4e6', '#eaf3da', 240);
+  sun(c, 76, 58, 25);
+  cloud(c, 300, 46, 0.85);
+  cloud(c, 500, 70, 0.65);
+  rect(c, 0, 208, PW, PH - 208, '#7fae62');
+  rect(c, 0, 208, PW, 26, '#93bd74');
+  fence(c, 0, 196, PW, '#e8e2d2', 40);
+  tree(c, 84, 268, 1.5, '#4d7c4a');
+  tree(c, 536, 262, 1.3, '#5d8a52');
+  // Apples in the left tree; the copy has picked some.
+  const apples = L('apples', 7, 4);
+  const spots = [[58, 196], [96, 182], [118, 214], [72, 228], [104, 240], [48, 240], [88, 210]];
+  for (let i = 0; i < apples; i++) circ(c, spots[i][0], spots[i][1], 6, '#c94a3a');
+
+  bunting(c, 84, 176, 302, 132, ['#b5452f', '#e8b13c', '#2f6f8f', '#d96a7a'], 9, 36);
+  bunting(c, 302, 132, 536, 172, ['#2f6f8f', '#4d7c4a', '#e8b13c', '#b5452f'], 9, 36);
+  sign(c, 212, 96, 180, L('sign', 'GARDEN PARTY', 'PARTY'), '#37573d', '#f6efdd', 17);
+
+  // Parasol over the long table.
+  line(c, 302, 372, 302, 206, '#5f4630', 5);
+  poly(c, [[196, 214], [302, 162], [408, 214]], L('parasol', '#d96a7a', '#e8b13c'));
+  for (let i = 0; i < 5; i++) line(c, 302, 162, 214 + i * 44, 214, 'rgba(0,0,0,0.16)', 2);
+  // Table with cloth, cake, lemonade, plates.
+  poly(c, [[176, 308], [428, 308], [448, 372], [156, 372]], '#f6efdd');
+  rect(c, 176, 300, 252, 12, '#e8dcc2');
+  poly(c, [[164, 356], [440, 356], [448, 372], [156, 372]], L('cloth', '#d96a7a', '#2f6f8f'));
+  // Cake: three tiers, cherries on top.
+  rect(c, 262, 282, 80, 20, '#f2d7e0');
+  rect(c, 272, 264, 60, 19, '#f7e6ec');
+  rect(c, 282, 248, 40, 17, '#fdf3f6');
+  const cherries = L('cherries', 5, 3);
+  for (let i = 0; i < cherries; i++) circ(c, 288 + i * 8, 244, 4.5, '#b52a3a');
+  // Lemonade jug and glasses.
+  poly(c, [[356, 300], [362, 268], [388, 268], [394, 300]], 'rgba(200,230,240,0.85)');
+  poly(c, [[358, 300], [363, 278], [387, 278], [392, 300]], L('lemonade', '#f2d24a', '#d96a7a'));
+  circ(c, 375, 262, 8, '#f7e26a');
+  for (const gx of [206, 238, 404]) {
+    poly(c, [[gx, 300], [gx + 3, 282], [gx + 15, 282], [gx + 18, 300]], 'rgba(200,230,240,0.8)');
+    rect(c, gx + 3, 290, 12, 9, '#f2d24a');
+  }
+  for (const px of [196, 252, 352, 408]) ell(c, px, 318, 17, 6, '#d9d2c2');
+
+  // Chairs either side; one has fallen over in the copy.
+  const chair = (x, y, col) => {
+    rect(c, x, y - 44, 8, 46, col);
+    rect(c, x, y - 44, 34, 7, col);
+    rect(c, x, y - 8, 38, 7, col);
+    rect(c, x + 30, y - 8, 7, 30, col);
+    rect(c, x + 2, y - 1, 7, 24, col);
+  };
+  chair(128, 372, '#7a5a40');
+  if (L('chair', false, true)) {
+    poly(c, [[452, 392], [500, 392], [492, 362], [460, 362]], '#7a5a40');
+    line(c, 458, 392, 446, 368, '#7a5a40', 7);
+    line(c, 494, 392, 506, 368, '#7a5a40', 7);
+  } else chair(452, 372, '#7a5a40');
+
+  // Balloons tied to the right tree.
+  const balloons = L('balloons', 4, 3);
+  const bcols = ['#c94a3a', '#2f6f8f', '#e8b13c', '#7a4a8a'];
+  for (let i = 0; i < balloons; i++) {
+    const bx = 486 + i * 26, by = 150 + (i % 2) * 22 + Math.sin(env.t * 1.3 + i) * 3;
+    line(c, 522, 238, bx, by + 20, 'rgba(60,60,70,0.5)', 1.6);
+    ell(c, bx, by, 15, 19, bcols[i]);
+    circ(c, bx - 5, by - 7, 4, 'rgba(255,255,255,0.45)');
+  }
+  // Croquet hoops and a ball on the lawn.
+  c.strokeStyle = '#f6efdd';
+  c.lineWidth = 4;
+  for (const hx of [96, 500]) {
     c.beginPath();
-    c.moveTo(x + (dx - 5) * s, y - 8 * s);
-    c.lineTo(x + (dx + 5) * s, y - 2 * s);
+    c.arc(hx, 398, 17, Math.PI, 0);
     c.stroke();
   }
+  circ(c, L('ball', 140, 452), 404, 9, '#c94a3a');
+  line(c, L('ball', 140, 452) - 8, 400, L('ball', 140, 452) + 8, 408, '#f6efdd', 3);
+
+  if (L('cat', false, true)) cat(c, 302, 316, 0.85, '#20242b', 'sit');
+  else cat(c, 232, 404, 0.95, '#20242b', 'walk');
+  flowers(c, 37, 330, 414, 42, ['#d96a7a', '#e8b13c', '#f6efdd', '#b57ac9']);
+  grain(c, 29);
 }
 
-function croissant(c, x, y, s) {
-  c.strokeStyle = '#c98a45'; c.lineWidth = 11 * s; c.lineCap = 'round';
-  c.beginPath(); c.arc(x, y, 15 * s, Math.PI * 0.15, Math.PI * 0.95); c.stroke();
-  c.strokeStyle = 'rgba(120,70,30,0.6)'; c.lineWidth = 2 * s;
-  for (const a of [0.35, 0.55, 0.75]) {
-    const px = x + Math.cos(Math.PI * a) * 15 * s, py = y + Math.sin(Math.PI * a) * 15 * s;
-    line(c, px - 4 * s, py - 5 * s, px + 4 * s, py + 5 * s, 'rgba(120,70,30,0.6)', 2 * s);
-  }
-}
+export const bakery = {
+  id: 'bakery', name: 'Bakery', mood: 'before opening', short: 'Bakery',
+  paint: paintBakery,
+  diffs: [
+    { id: 'sign', x: 302, y: 138, r: 48, msg: 'the bakery sign lost a name' },
+    { id: 'awning', x: 302, y: 176, r: 46, msg: 'the awning changed colour' },
+    { id: 'cat', x: 340, y: 262, r: 34, msg: 'the cat woke up in the window' },
+    { id: 'door', x: 423, y: 274, r: 30, msg: 'the door sign flipped to shut' },
+    { id: 'glow', x: 220, y: 240, r: 44, msg: 'the window light went cold' },
+    { id: 'rolls', x: 262, y: 266, r: 40, msg: 'a roll went missing from the shelf' },
+    { id: 'pretzel', x: 92, y: 188, r: 30, msg: 'the pretzel sign changed colour' },
+    { id: 'window', x: 528, y: 172, r: 28, msg: 'a neighbour window went dark' },
+    { id: 'basket', x: 547, y: 326, r: 30, msg: 'the bicycle basket lost its flowers' },
+  ],
+};
 
-export function paintBakery(c, v, t) {
-  skyWash(c, 600, 560, [[0, '#f2dfba'], [0.62, '#ecd3a4'], [1, '#e0bd84']]);
-  // chequered floor and wainscot
-  box(c, 0, 468, 600, 92, '#b98a5e');
-  for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) {
-    if ((i + j) % 2) box(c, i * 60, 468 + j * 46, 60, 46, '#a87c52');
-  }
-  box(c, 0, 380, 600, 88, '#8a5f42');
-  line(c, 0, 380, 600, 380, '#6e4a30', 5);
-  // window with curtains, morning outside
-  box(c, 30, 86, 132, 158, '#5a4030');
-  box(c, 38, 94, 116, 142, '#bfe0ea');
-  disc(c, 72, 126, 17, '#fff3b0');
-  cloud(c, 112, 150, 0.45, 'rgba(255,255,255,0.9)');
-  poly(c, [[38, 236], [84, 196], [122, 236]], '#7a9a6a');
-  poly(c, [[96, 236], [132, 206], [154, 236]], '#68855a');
-  line(c, 96, 94, 96, 236, '#5a4030', 5);
-  const curtain = v.has('curtain-colour') ? '#3f7a6b' : '#b8452f';
-  poly(c, [[38, 94], [76, 94], [58, 190], [38, 210]], curtain);
-  poly(c, [[154, 94], [116, 94], [134, 190], [154, 210]], curtain);
-  box(c, 38, 94, 116, 16, curtain);
-  // the sign over the shelves
-  signBoard(c, 202, 58, 196, v.has('sign-word') ? 'FRESH' : 'FRESH BREAD', '#5a4030', '#f4ead2');
-  // hanging lamps; the right-hand one is a difference
-  for (const lx of [238, 356]) {
-    line(c, lx, 0, lx, 112, '#4a3423', 3);
-    poly(c, [[lx - 26, 140], [lx + 26, 140], [lx + 10, 112], [lx - 10, 112]], '#7a3040');
-    disc(c, lx, 146, 8, '#ffe2a0');
-    disc(c, lx, 150, 30, 'rgba(255,214,140,0.20)');
-  }
-  if (!v.has('lamp-gone')) {
-    line(c, 470, 0, 470, 112, '#4a3423', 3);
-    poly(c, [[444, 140], [496, 140], [480, 112], [460, 112]], '#7a3040');
-    disc(c, 470, 146, 8, '#ffe2a0');
-    disc(c, 470, 150, 30, 'rgba(255,214,140,0.20)');
-  }
-  // bread shelves, three deep
-  const loafCols = ['#d9a45c', '#c98a45', '#e5b96e', '#b97c3c'];
-  for (let row = 0; row < 3; row++) {
-    const sy = 212 + row * 58;
-    box(c, 188, sy + 16, 224, 8, '#7a5636');
-    for (let i = 0; i < 4; i++) {
-      const lx = 220 + i * 56;
-      if (row === 1 && i === 0 && v.has('loaf-gone')) continue;
-      if ((row + i) % 3 === 2) croissant(c, lx, sy - 4, 1);
-      else loaf(c, lx, sy, 1, loafCols[(row + i) % 4]);
-    }
-  }
-  // jam jars over the oven; one extra jar is a difference
-  box(c, 440, 196, 140, 7, '#7a5636');
-  shelfJars(c, 446, 196, 4, 97);
-  if (v.has('extra-jar')) {
-    box(c, 540, 164, 17, 32, '#b45a8a');
-    box(c, 542, 159, 13, 5, '#5a4030');
-    box(c, 543, 169, 4, 22, 'rgba(255,255,255,0.35)');
-  }
-  // brick oven with a living fire
-  box(c, 436, 232, 146, 168, '#9a5a44');
-  for (let y = 246; y < 396; y += 22) line(c, 436, y, 582, y, 'rgba(80,40,26,0.45)', 2.5);
-  c.fillStyle = '#3a241a';
-  c.beginPath(); c.arc(509, 330, 46, Math.PI, 0); c.lineTo(555, 388); c.lineTo(463, 388); c.closePath(); c.fill();
-  const flick = Math.sin(t * 9) * 4;
-  poly(c, [[482, 386], [500, 336 + flick], [512, 386]], '#e87a3d');
-  poly(c, [[502, 386], [520, 328 - flick], [536, 386]], '#f2a33d');
-  poly(c, [[494, 386], [508, 352], [522, 386]], '#ffd98a');
-  // baker behind the counter, then the counter itself
-  personFigure(c, 252, 414, 1.05, '#f4ead2', '#b8452f');
-  box(c, 172, 402, 306, 16, '#6e4a30');
-  box(c, 182, 418, 286, 76, '#8a6238');
-  for (let i = 0; i < 5; i++) box(c, 198 + i * 56, 430, 40, 52, '#7a5636');
-  // cake stand, rolls under glass, the price sign
-  line(c, 420, 402, 420, 380, '#5a4030', 5);
-  c.fillStyle = '#efe3c8';
-  c.beginPath(); c.ellipse(420, 380, 40, 9, 0, 0, Math.PI * 2); c.fill();
-  box(c, 388, 344, 64, 34, v.has('cake-colour') ? '#3f8a8a' : '#e87a9a');
-  box(c, 388, 344, 64, 9, '#fff3e0');
-  for (const cx of [400, 420, 440]) disc(c, cx, 340, 6, '#c0392b');
-  c.globalAlpha = 0.28;
-  c.fillStyle = '#dfeef2';
-  c.beginPath(); c.arc(322, 402, 34, Math.PI, 0); c.closePath(); c.fill();
-  c.globalAlpha = 1;
-  croissant(c, 306, 392, 0.9); croissant(c, 340, 392, 0.9);
-  signBoard(c, 254, 439, 92, v.has('price-sign') ? '3 COINS' : '2 COINS', '#efe3c8', '#8c3524');
-  // flour sacks, crates, and the cat who owns them
-  for (const [sx, sy] of [[52, 500], [112, 512]]) {
-    poly(c, [[sx - 26, sy + 34], [sx + 26, sy + 34], [sx + 17, sy - 16], [sx - 17, sy - 16]], '#e8dcc0');
-    line(c, sx - 17, sy - 8, sx + 17, sy - 8, '#b8a888', 4);
-  }
-  if (!v.has('cat-gone')) catSilhouette(c, 88, 494, 0.9, '#6b4a30');
-  crate(c, 502, 500, 42, '#9a6f42');
-  loaf(c, 523, 496, 0.85, '#d9a45c');
-  barrelStool(c, 150, 528);
-  barrelStool(c, 428, 530);
-  if (v.has('extra-customer')) personFigure(c, 542, 548, 0.95, '#3f5a7a', '#e8a33d');
-  bunting(c, 8, 30, 592, 30, 26, ['#c0392b', '#e8a33d', '#3f7a6b'], 13);
-  // chalk menu and hanging utensils fill the last gaps
-  box(c, 168, 262, 0, 0, '#000');
-  for (let i = 0; i < 3; i++) {
-    line(c, 424, 120 + i * 34, 424, 146 + i * 34, '#8a8a8a', 4);
-    disc(c, 424, 152 + i * 34, 7, '#b8b8b8');
-  }
-}
-
-function barrelStool(c, x, y) {
-  box(c, x - 22, y - 26, 44, 9, '#7a5636');
-  line(c, x - 16, y - 17, x - 19, y + 14, '#5a4030', 6);
-  line(c, x + 16, y - 17, x + 19, y + 14, '#5a4030', 6);
-}
-
-function balloon(c, x, y, s, col) {
-  c.fillStyle = col;
-  c.beginPath(); c.ellipse(x, y, 20 * s, 25 * s, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = 'rgba(255,255,255,0.4)';
-  c.beginPath(); c.ellipse(x - 7 * s, y - 9 * s, 6 * s, 10 * s, -0.4, 0, Math.PI * 2); c.fill();
-  poly(c, [[x - 4 * s, y + 25 * s], [x + 4 * s, y + 25 * s], [x, y + 32 * s]], col);
-  c.strokeStyle = 'rgba(60,45,30,0.7)'; c.lineWidth = 1.8;
-  c.beginPath();
-  c.moveTo(x, y + 32 * s);
-  c.quadraticCurveTo(x + 8 * s, y + 58 * s, x - 2 * s, y + 84 * s);
-  c.stroke();
-}
-
-export function paintGarden(c, v, t) {
-  skyWash(c, 600, 560, [[0, '#8ec9e8'], [0.45, '#cdeec8'], [0.62, '#eef3c0']]);
-  disc(c, 528, 64, 30, '#fff3b0');
-  ring(c, 528, 64, 42, 'rgba(255,240,170,0.55)', 6);
-  cloud(c, 150, 66, 0.95, 'rgba(255,255,255,0.94)');
-  cloud(c, 360, 104, 0.75, 'rgba(255,255,255,0.88)');
-  bird(c, 262, 78, 0.8, '#4a5a6a', t * 5);
-  if (v.has('extra-bird')) bird(c, 190, 96, 0.9, '#4a5a6a', 0.7);
-  // trees and hedge
-  tree(c, 52, 330, 1.5, '#4a7a44');
-  tree(c, 556, 322, 1.35, '#55854c');
-  box(c, 0, 268, 600, 76, '#3f6e3c');
-  const rnd = seeded(113);
-  for (let i = 0; i < 130; i++) {
-    disc(c, rnd() * 600, 272 + rnd() * 66, 5 + rnd() * 8,
-      ['#4a7f46', '#356334', '#5c8f52'][i % 3]);
-  }
-  for (let x = 10; x < 600; x += 42) box(c, x, 330, 7, 34, '#e8dcc0');
-  line(c, 0, 342, 600, 342, '#d9c9a8', 5);
-  signBoard(c, 218, 283, 164, v.has('sign-word') ? 'GARDEN' : 'GARDEN PARTY', '#f4ead2', '#3f6e3c');
-  // lawn, path stones, flower beds
-  box(c, 0, 362, 600, 198, '#6fae56');
-  grassTufts(c, 600, 380, 552, 127, '#578c42', 110);
-  for (let i = 0; i < 5; i++) {
-    c.fillStyle = '#d9cdb2';
-    c.beginPath();
-    c.ellipse(300 + (i % 2 ? 16 : -16), 392 + i * 36, 34 - i * 2, 11, 0, 0, Math.PI * 2);
-    c.fill();
-  }
-  const bedCols = ['#e87a9a', '#f2d06b', '#b45a8a', '#e87a5a', '#fff3e0'];
-  for (const [bx, seed] of [[24, 131], [452, 137]]) {
-    const brnd = seeded(seed);
-    c.fillStyle = '#5a4630';
-    c.beginPath(); c.ellipse(bx + 62, 528, 74, 30, 0, 0, Math.PI * 2); c.fill();
-    for (let i = 0; i < 26; i++) {
-      const fx = bx + 6 + brnd() * 112, fy = 500 + brnd() * 44;
-      line(c, fx, fy + 12, fx, fy, '#3f6e3c', 2.5);
-      disc(c, fx, fy, 6, bedCols[i % bedCols.length]);
-      disc(c, fx, fy, 2.2, '#fff3b0');
-    }
-  }
-  if (v.has('sunflower')) {
-    line(c, 538, 438, 538, 378, '#3f6e3c', 6);
-    poly(c, [[538, 414], [512, 402], [536, 428]], '#4a7f46');
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      disc(c, 538 + Math.cos(a) * 20, 362 + Math.sin(a) * 20, 10, '#f2c94c');
-    }
-    disc(c, 538, 362, 15, '#6b4a26');
-  }
-  // parasol over the left chairs; its stripes are a difference
-  line(c, 148, 452, 148, 250, '#7a5636', 6);
-  const stripe = v.has('parasol-colour') ? '#4a6a9a' : '#c0392b';
-  for (let i = 0; i < 6; i++) {
-    const a1 = Math.PI + (i / 6) * Math.PI, a2 = Math.PI + ((i + 1) / 6) * Math.PI;
-    poly(c, [[148, 238],
-      [148 + Math.cos(a1) * 104, 238 + Math.sin(a1) * 62],
-      [148 + Math.cos(a2) * 104, 238 + Math.sin(a2) * 62]],
-      i % 2 ? '#f4ead2' : stripe);
-  }
-  disc(c, 148, 232, 7, '#e8a33d');
-  // picnic table with cloth, cake and the teapot
-  box(c, 222, 424, 176, 14, '#f4ead2');
-  for (let i = 0; i < 6; i++) box(c, 230 + i * 29, 424, 14, 14, '#e87a9a');
-  line(c, 240, 438, 228, 492, '#7a5636', 7);
-  line(c, 380, 438, 392, 492, '#7a5636', 7);
-  box(c, 214, 462, 192, 10, '#8a6238');
-  box(c, 246, 392, 52, 32, '#fff3e0');
-  box(c, 246, 392, 52, 9, '#e87a9a');
-  for (const cx of [258, 272, 286]) {
-    line(c, cx, 392, cx, 380, '#f2d06b', 3);
-    disc(c, cx, 377, 4, '#f2a33d');
-  }
-  const pot = v.has('teapot-colour') ? '#b45a8a' : '#3f7a8a';
-  c.fillStyle = pot;
-  c.beginPath(); c.ellipse(344, 410, 24, 17, 0, 0, Math.PI * 2); c.fill();
-  poly(c, [[322, 406], [304, 394], [326, 418]], pot);
-  c.strokeStyle = pot; c.lineWidth = 6; c.lineCap = 'round';
-  c.beginPath(); c.arc(370, 408, 11, -1.2, 1.2); c.stroke();
-  disc(c, 344, 392, 6, pot);
-  for (const cx of [318, 378]) { box(c, cx, 414, 16, 11, '#fff3e0'); }
-  // guests, balloons, bunting, the lamp and the cat
-  personFigure(c, 196, 500, 0.98, '#8c4a5a', '#f4ead2');
-  personFigure(c, 438, 496, 0.95, '#3f5a7a', '#e8a33d');
-  if (v.has('extra-guest')) personFigure(c, 92, 532, 0.95, '#5a7a4a', '#c0392b');
-  balloon(c, 414, 132, 0.95, '#c0392b');
-  balloon(c, 448, 104, 0.85, '#e8a33d');
-  if (v.has('extra-balloon')) balloon(c, 486, 140, 0.9, '#4a6a9a');
-  bunting(c, 52, 238, 300, 214, 40, ['#c0392b', '#e8a33d', '#3f7a6b', '#b45a8a'], 11);
-  bunting(c, 300, 214, 556, 232, 40, ['#e8a33d', '#b45a8a', '#c0392b', '#3f7a6b'], 11);
-  stringLights(c, 70, 300, 530, 300, 34, 13, t);
-  if (!v.has('lamp-gone')) lampPost(c, 540, 512, 92, 'rgba(255,220,150,0.85)', t);
-  crate(c, 468, 508, 38, '#9a6f42');
-  if (!v.has('cat-gone')) catSilhouette(c, 424, 512, 0.85, '#4a3a30');
-  // watering can and a croquet hoop for the foreground
-  box(c, 150, 518, 34, 26, '#7a9a8a');
-  line(c, 184, 526, 206, 514, '#7a9a8a', 6);
-  c.strokeStyle = '#e8dcc0'; c.lineWidth = 5;
-  c.beginPath(); c.arc(258, 534, 18, Math.PI, 0); c.stroke();
-  disc(c, 282, 542, 8, '#c0392b');
-}
+export const garden = {
+  id: 'garden', name: 'Garden Party', mood: 'afternoon', short: 'Garden',
+  paint: paintGarden,
+  diffs: [
+    { id: 'parasol', x: 302, y: 192, r: 50, msg: 'the parasol changed colour' },
+    { id: 'sign', x: 302, y: 112, r: 44, msg: 'the party sign lost a word' },
+    { id: 'balloons', x: 524, y: 162, r: 42, msg: 'a balloon drifted away' },
+    { id: 'cat', x: 268, y: 366, r: 44, msg: 'the cat climbed onto the table' },
+    { id: 'chair', x: 472, y: 360, r: 40, msg: 'a chair fell over' },
+    { id: 'apples', x: 84, y: 212, r: 42, msg: 'someone picked the apples' },
+    { id: 'cherries', x: 302, y: 252, r: 32, msg: 'cherries went missing from the cake' },
+    { id: 'lemonade', x: 375, y: 288, r: 30, msg: 'the lemonade turned pink' },
+    { id: 'ball', x: 296, y: 404, r: 44, msg: 'the croquet ball rolled across the lawn' },
+    { id: 'cloth', x: 302, y: 362, r: 40, msg: 'the tablecloth trim changed colour' },
+  ],
+};

@@ -1,219 +1,229 @@
-// Hunt state and rules: marking, streaks, hints, the blink meter,
-// scene unlocks and the campaign ledger. Three ways to play share the
-// same postcards: the twelve-postcard campaign, one daily postcard
-// picked by the date, and mastery (short clock, no hints, half again
-// the points, every postcard open for practice).
+// state.js — the rules of Second Look, kept free of canvas and DOM so the
+// whole game can be simulated headlessly: modes, sets, scoring, streaks,
+// hints, the blink meter, stamps, and the clock.
 
-import { SCENES } from './scenes.js';
+import { SCENES, SETS, activeDiffs, setById, setIndex } from './scenes.js';
 
-export function dailyIndex(date = new Date()) {
-  const days = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
-  return ((days % SCENES.length) + SCENES.length) % SCENES.length;
+export const MODES = [
+  { id: 'campaign', label: '16-POSTCARD CAMPAIGN' },
+  { id: 'daily', label: 'DAILY POSTCARD' },
+  { id: 'mastery', label: 'MASTERY · NO HINTS' },
+];
+
+export function emptyStamps() {
+  const stamps = {};
+  for (const scene of SCENES) stamps[scene.id] = [false, false, false];
+  return stamps;
 }
 
-export function newGame() {
-  return {
-    mode: 'hunt',            // hunt | cleared | timedout | campaign | dailyDone
-    playMode: 'campaign',    // campaign | daily | mastery
-    setName: 'detail',       // stroll (5) | detail (8) | expert (all)
-    stamps: {},              // scene id -> {stroll, detail, expert} cleared
-    showCollection: false,
-    scene: 0,
-    unlocked: 1,
+export function stampCount(stamps) {
+  return Object.values(stamps).reduce(
+    (sum, row) => sum + row.filter(Boolean).length, 0);
+}
+
+export function timeFor(setId, mode) {
+  const base = setById(setId).seconds;
+  return mode === 'mastery' ? Math.round(base * 0.6) : base;
+}
+
+// The daily postcard: same card for everyone on the same calendar day.
+export function dailyPick(date = new Date()) {
+  const key = date.getFullYear() * 372 + (date.getMonth() + 1) * 31 + date.getDate();
+  return { sceneIdx: key % SCENES.length, setId: SETS[key % SETS.length].id };
+}
+
+export function newGame(stamps = emptyStamps()) {
+  const game = {
+    mode: 'campaign',
+    setId: 'detail',
+    sceneIdx: 0,
     found: new Set(),
     score: 0,
     streak: 0,
     bestStreak: 0,
-    wrong: 0,
+    misses: 0,
     hintsUsed: 0,
-    hintStage: 0,            // 0 none, 1 quadrant, 2 ring
+    timeLeft: 0,
+    status: 'playing', // playing | cleared | failed
+    message: 'Two printings of one postcard. Ring every lie in the copy.',
+    hintStage: 0, // 0 none, 1 quarter shown, 2 dashed ring shown
     hintTarget: null,
-    timeLeft: SCENES[0].seconds,
-    blinkMeter: 6,           // seconds of blink-compare in hand
+    blinkMeter: 1,
     blinking: false,
-    magnifier: false,
-    cursor: { x: 300, y: 280, side: 0 },
-    mouse: null,
-    marks: [],               // find animations {x,y,side,at}
-    misses: [],              // wrong-click ripples {x,y,side,at}
-    message: '',
-    messageUntil: 0,
-    t: 0,
-    results: [],             // per-scene ledger rows
-    muted: false,
+    albumOpen: false,
+    lensOn: false,
+    cursor: { x: 302, y: 210, panel: 1 },
+    bursts: [],
+    stamps,
+    clearedAt: 0,
+    shot: null,
   };
+  startScene(game, 0, 'detail');
+  return game;
 }
 
-export function sceneOf(g) { return SCENES[g.scene]; }
-export const SET_SIZES = { stroll: 5, detail: 8, expert: Infinity };
-// The curated difference set in play: five broad lies on a stroll,
-// eight mixed on detail, every lie on expert. Inactive differences
-// render identically on both postcards.
-export function activeDiffs(g) {
-  return sceneOf(g).diffs.slice(0, SET_SIZES[g.setName]);
-}
-export function remaining(g) { return activeDiffs(g).length - g.found.size; }
-export function cycleSet(g) {
-  const order = ['stroll', 'detail', 'expert'];
-  g.setName = order[(order.indexOf(g.setName) + 1) % order.length];
-  startScene(g, g.scene);
-  say(g, `${g.setName[0].toUpperCase() + g.setName.slice(1)} set: ${activeDiffs(g).length} differences on this postcard.`, 3.5);
+export function sceneOf(game) {
+  return SCENES[game.sceneIdx];
 }
 
-// The clock a postcard actually gets in the current way of playing.
-export function sceneSeconds(g, index = g.scene) {
-  const base = SCENES[index].seconds;
-  const setScale = g.setName === 'stroll' ? 1.4 : g.setName === 'expert' ? 0.85 : 1;
-  return Math.round(base * setScale * (g.playMode === 'mastery' ? 0.6 : 1));
+export function diffsOf(game) {
+  return activeDiffs(sceneOf(game), game.setId);
 }
 
-// Switch way of playing. Daily jumps to today's postcard; mastery
-// restarts the current one on the short clock with all sixteen open;
-// campaign goes back to the hunt in progress.
-export function setPlayMode(g, playMode) {
-  g.playMode = playMode;
-  if (playMode === 'daily') {
-    g.unlocked = Math.max(g.unlocked, dailyIndex() + 1);
-    startScene(g, dailyIndex());
-    say(g, `Daily postcard: ${sceneOf(g).name}. ${sceneOf(g).blurb}`, 5);
-  } else if (playMode === 'mastery') {
-    g.unlocked = SCENES.length;
-    startScene(g, g.scene);
-    say(g, 'Mastery: short clock, no hints, points ×1.5. All sixteen open.', 5);
+export function startScene(game, sceneIdx, setId = game.setId) {
+  game.sceneIdx = ((sceneIdx % SCENES.length) + SCENES.length) % SCENES.length;
+  game.setId = setId;
+  game.found = new Set();
+  game.streak = 0;
+  game.misses = 0;
+  game.hintsUsed = 0;
+  game.hintStage = 0;
+  game.hintTarget = null;
+  game.blinkMeter = 1;
+  game.blinking = false;
+  game.bursts = [];
+  game.status = 'playing';
+  game.timeLeft = timeFor(game.setId, game.mode);
+  const scene = sceneOf(game);
+  game.message = `${scene.name}, ${scene.mood}. ${diffsOf(game).length} lies to ring.`;
+  return game;
+}
+
+export function cycleSet(game) {
+  const next = SETS[(setIndex(game.setId) + 1) % SETS.length];
+  startScene(game, game.sceneIdx, next.id);
+  return next;
+}
+
+export function cycleMode(game) {
+  const idx = MODES.findIndex((m) => m.id === game.mode);
+  const next = MODES[(idx + 1) % MODES.length];
+  game.mode = next.id;
+  if (next.id === 'daily') {
+    const pick = dailyPick();
+    startScene(game, pick.sceneIdx, pick.setId);
   } else {
-    startScene(g, g.scene);
-    say(g, `Campaign: sixteen postcards, ${sceneOf(g).name} first.`, 4);
+    startScene(game, game.sceneIdx, game.setId);
   }
+  return next;
 }
 
-export function cyclePlayMode(g) {
-  const order = ['campaign', 'daily', 'mastery'];
-  setPlayMode(g, order[(order.indexOf(g.playMode) + 1) % order.length]);
+function points(game, base) {
+  return Math.round(base * (game.mode === 'mastery' ? 1.5 : 1));
 }
 
-export function startScene(g, index) {
-  g.scene = index;
-  g.mode = 'hunt';
-  g.found = new Set();
-  g.streak = 0;
-  g.wrong = 0;
-  g.hintsUsed = 0;
-  g.hintStage = 0;
-  g.hintTarget = null;
-  g.timeLeft = sceneSeconds(g, index);
-  g.blinkMeter = 6;
-  g.marks = [];
-  g.misses = [];
-  say(g, SCENES[index].blurb, 4.5);
-}
-
-export function say(g, text, seconds = 3) {
-  g.message = text;
-  g.messageUntil = g.t + seconds;
-}
-
-// A click at panel coordinates. Returns 'found' | 'again' | 'miss'.
-export function markAt(g, x, y, side) {
-  if (g.mode !== 'hunt') return 'miss';
-  const diffs = activeDiffs(g);
-  let best = null, bestDist = 1e9;
+// A click in panel-local coordinates (either panel; both ring the lie).
+export function clickLocal(game, x, y) {
+  if (game.status !== 'playing' || game.albumOpen) return { type: 'ignored' };
+  const diffs = diffsOf(game);
+  let best = null;
+  let bestDist = Infinity;
   for (const diff of diffs) {
-    const dist = Math.hypot(x - diff.x, y - diff.y);
-    if (dist < diff.r && dist < bestDist) { best = diff; bestDist = dist; }
+    if (game.found.has(diff.id)) continue;
+    const d = Math.hypot(x - diff.x, y - diff.y);
+    if (d <= diff.r && d < bestDist) { best = diff; bestDist = d; }
   }
-  if (best && !g.found.has(best.id)) {
-    g.found.add(best.id);
-    g.streak += 1;
-    g.bestStreak = Math.max(g.bestStreak, g.streak);
-    const base = 100 + (g.streak - 1) * 25 + Math.round(g.timeLeft / 3);
-    const points = g.playMode === 'mastery' ? Math.round(base * 1.5) : base;
-    g.score += points;
-    g.blinkMeter = Math.min(8, g.blinkMeter + 1.2);
-    g.marks.push({ x: best.x, y: best.y, side, at: g.t, label: best.label, points });
-    if (g.hintTarget === best.id) { g.hintStage = 0; g.hintTarget = null; }
-    say(g, `Found: ${best.label}. +${points}`, 3.2);
-    if (remaining(g) === 0) clearScene(g);
-    return 'found';
+  if (!best) {
+    game.misses += 1;
+    game.streak = 0;
+    const penalty = game.mode === 'mastery' ? 10 : 5;
+    game.timeLeft = Math.max(0, game.timeLeft - penalty);
+    game.score = Math.max(0, game.score - points(game, 25));
+    game.message = `Nothing there. −${penalty} seconds.`;
+    if (game.timeLeft <= 0) failScene(game);
+    return { type: 'miss', penalty };
   }
-  if (best) {
-    say(g, 'Already ringed. The rest are still hiding.', 2);
-    return 'again';
-  }
-  g.wrong += 1;
-  g.streak = 0;
-  const penalty = g.playMode === 'mastery' ? 10 : 5;
-  g.timeLeft = Math.max(0, g.timeLeft - penalty);
-  g.misses.push({ x, y, side, at: g.t });
-  say(g, `Nothing changed there. ${penalty === 10 ? 'Ten' : 'Five'} seconds gone.`, 2.2);
-  return 'miss';
+  game.found.add(best.id);
+  game.streak += 1;
+  game.bestStreak = Math.max(game.bestStreak, game.streak);
+  const gained = points(game, 100 + (game.streak - 1) * 25);
+  game.score += gained;
+  game.blinkMeter = Math.min(1, game.blinkMeter + 0.45);
+  if (game.hintTarget === best.id) { game.hintStage = 0; game.hintTarget = null; }
+  game.bursts.push({ x: best.x, y: best.y, born: performance.now() / 1000 });
+  const left = diffs.length - game.found.size;
+  game.message = left > 0
+    ? `Found: ${best.msg}. +${gained}`
+    : `Found: ${best.msg}. Card complete.`;
+  if (left === 0) clearScene(game);
+  return { type: 'found', diff: best, gained, left };
 }
 
-// First hint narrows to a quadrant, second rings the spot. Each costs.
-export function useHint(g) {
-  if (g.mode !== 'hunt') return null;
-  if (g.playMode === 'mastery') {
-    say(g, 'Mastery allows no hints. Trust the second look.', 2.6);
-    return null;
-  }
-  const left = activeDiffs(g).filter((diff) => !g.found.has(diff.id));
-  if (!left.length) return null;
-  if (g.hintStage === 0 || !g.hintTarget) {
-    g.hintTarget = left[0].id;
-    g.hintStage = 1;
-    g.hintsUsed += 1;
-    g.score = Math.max(0, g.score - 40);
-    say(g, 'Hint: look in the glowing quarter. Press H again to ring it.', 3.5);
-  } else if (g.hintStage === 1) {
-    g.hintStage = 2;
-    g.hintsUsed += 1;
-    g.score = Math.max(0, g.score - 80);
-    say(g, 'Hint: the dashed ring is warm. Click inside it.', 3.5);
-  }
-  return g.hintTarget;
+export function clearScene(game) {
+  game.status = 'cleared';
+  game.clearedAt = performance.now() / 1000;
+  const bonus = points(game, Math.ceil(game.timeLeft) * 5);
+  game.score += bonus;
+  const row = game.stamps[sceneOf(game).id];
+  const idx = setIndex(game.setId);
+  const fresh = !row[idx];
+  row[idx] = true;
+  game.message = fresh
+    ? `Stamp earned for ${sceneOf(game).name}. Time bonus +${bonus}. Press Enter for the next card.`
+    : `Card complete again. Time bonus +${bonus}. Press Enter for the next card.`;
+  return { bonus, fresh };
 }
 
-export function hintDiff(g) {
-  return activeDiffs(g).find((diff) => diff.id === g.hintTarget) || null;
+export function failScene(game) {
+  game.status = 'failed';
+  const left = diffsOf(game).length - game.found.size;
+  game.message = `Out of time, ${left} ${left === 1 ? 'lie' : 'lies'} still hiding. Press R to print it again.`;
 }
 
-export function starsFor(g) {
-  if (g.wrong <= 1 && g.hintsUsed === 0) return 3;
-  if (g.wrong <= 4 && g.hintsUsed <= 2) return 2;
-  return 1;
-}
-
-function clearScene(g) {
-  const bonus = Math.round(g.timeLeft) * 2;
-  g.score += bonus;
-  if (g.playMode === 'daily') g.mode = 'dailyDone';
-  else g.mode = g.scene === SCENES.length - 1 ? 'campaign' : 'cleared';
-  g.unlocked = Math.max(g.unlocked, Math.min(SCENES.length, g.scene + 2));
-  g.results[g.scene] = {
-    name: sceneOf(g).name,
-    diffs: activeDiffs(g).length,
-    secondsLeft: Math.round(g.timeLeft),
-    wrong: g.wrong,
-    hints: g.hintsUsed,
-    stars: starsFor(g),
-    bonus,
-  };
-  const id = sceneOf(g).id;
-  g.stamps[id] = { ...(g.stamps[id] || {}), [g.setName]: true };
-  say(g, `Postcard cleared (${g.setName} stamp earned). Time bonus +${bonus}.`, 6);
-}
-
-export function tick(g, dt) {
-  g.t += dt;
-  if (g.mode !== 'hunt') return;
-  g.timeLeft = Math.max(0, g.timeLeft - dt);
-  if (g.blinking && g.blinkMeter > 0) {
-    g.blinkMeter = Math.max(0, g.blinkMeter - dt);
-    if (g.blinkMeter === 0) say(g, 'Blink meter empty. A find refills it.', 2.4);
+// Two-stage hint: first the quarter of the card, then a dashed ring.
+// Each stage costs score; mastery allows neither.
+export function useHint(game) {
+  if (game.status !== 'playing' || game.albumOpen) return { type: 'ignored' };
+  if (game.mode === 'mastery') {
+    game.message = 'Mastery: no hints. Trust the second look.';
+    return { type: 'refused' };
   }
-  if (g.timeLeft === 0 && remaining(g) > 0) {
-    g.mode = 'timedout';
-    say(g, 'Time. The dashed rings are the ones that got away.', 6);
+  const target = diffsOf(game).find((d) => !game.found.has(d.id));
+  if (!target) return { type: 'ignored' };
+  if (game.hintTarget !== target.id) { game.hintTarget = target.id; game.hintStage = 0; }
+  if (game.hintStage >= 2) {
+    game.message = 'The dashed ring is already showing you where.';
+    return { type: 'shown', stage: 2, target };
   }
-  g.marks = g.marks.filter((m) => g.t - m.at < 1.6);
-  g.misses = g.misses.filter((m) => g.t - m.at < 0.9);
+  game.hintStage += 1;
+  game.hintsUsed += 1;
+  const cost = game.hintStage === 1 ? 150 : 300;
+  game.score = Math.max(0, game.score - cost);
+  game.streak = 0;
+  game.message = game.hintStage === 1
+    ? `Hint: one lie hides in the lit quarter. −${cost}`
+    : `Hint: ring the dashed circle. −${cost}`;
+  return { type: 'hint', stage: game.hintStage, target, cost };
+}
+
+// Advance the clock. Returns events the shell may sonify: 'tick' in the
+// last ten seconds, 'failed' when time runs out.
+export function tick(game, dt) {
+  const events = [];
+  if (game.shot) return events;
+  if (game.blinking && game.status === 'playing') {
+    game.blinkMeter = Math.max(0, game.blinkMeter - dt * 0.22);
+    if (game.blinkMeter <= 0) game.blinking = false;
+  } else {
+    game.blinkMeter = Math.min(1, game.blinkMeter + dt * 0.03);
+  }
+  if (game.status !== 'playing' || game.albumOpen) return events;
+  const before = Math.ceil(game.timeLeft);
+  game.timeLeft = Math.max(0, game.timeLeft - dt);
+  const after = Math.ceil(game.timeLeft);
+  if (after < before && after <= 10 && after > 0) events.push('tick');
+  if (game.timeLeft <= 0 && game.status === 'playing') {
+    failScene(game);
+    events.push('failed');
+  }
+  return events;
+}
+
+export function nextScene(game) {
+  return startScene(game, game.sceneIdx + 1, game.setId);
+}
+
+export function formatClock(seconds) {
+  const s = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }

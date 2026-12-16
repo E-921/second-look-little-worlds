@@ -1,276 +1,47 @@
-// The sixteen postcards, in hunt order. Each difference names the
-// element that changes on the right-hand picture, where it sits, and
-// how close a click must land. Later postcards hide more, and hide
-// it smaller; the grades say so on the cover of each.
+// scenes.js — the postcard album registry: sixteen scenes in campaign
+// order, and the three curated sets each one can be played at. A set is a
+// prefix of the scene's lie list, broadest lies first, so the stroll set
+// (5) sits inside detail (8) inside expert (every lie on the card).
 
-import { paintHarbour, paintMarket } from './scenes-harbour-market.js';
-import { paintBakery, paintGarden } from './scenes-bakery-garden.js';
-import { paintObservatory, paintGreenhouse } from './scenes-observatory-greenhouse.js';
-import { paintLibrary, paintFairground } from './scenes-library-fairground.js';
-import { paintPlatform, paintLighthouse } from './scenes-platform-lighthouse.js';
-import { paintSnow, paintAquarium } from './scenes-snow-aquarium.js';
-import { paintCanal, paintRooftops } from './scenes-canal-rooftops.js';
-import { paintClockshop, paintOasis } from './scenes-clockshop-oasis.js';
-
-const d = (id, x, y, r, label) => ({ id, x, y, r, label });
+import { canal, rooftops } from './scenes-canal-rooftops.js';
+import { harbour, market } from './scenes-harbour-market.js';
+import { bakery, garden } from './scenes-bakery-garden.js';
+import { observatory, greenhouse } from './scenes-observatory-greenhouse.js';
+import { library, fairground } from './scenes-library-fairground.js';
+import { clockshop, oasis } from './scenes-clockshop-oasis.js';
+import { platform, lighthouse } from './scenes-platform-lighthouse.js';
+import { snow, aquarium } from './scenes-snow-aquarium.js';
 
 export const SCENES = [
-  {
-    id: 'canal', name: 'The Canal Bridge', paint: paintCanal, seconds: 180, grade: 'Bright',
-    blurb: 'Morning on the canal. The copy is already lying.',
-    diffs: [
-      d('extra-heron', 352, 104, 42, 'a heron crossed the sun'),
-      d('tower-clock', 300, 186, 42, 'the tower clock jumped'),
-      d('dark-window', 103, 251, 36, 'a lit window went dark'),
-      d('awning-colour', 197, 363, 48, 'the red awning turned green'),
-      d('canal-sign', 300, 343, 54, 'the canal lost its number'),
-      d('boat-cabin', 227, 446, 48, 'the boat cabin changed colour'),
-      d('pennant-colour', 283, 411, 40, 'the pennant changed colour'),
-      d('buoy-gone', 452, 470, 42, 'the buoy drifted off'),
-      d('extra-duck', 506, 508, 42, 'a duckling joined the parade'),
-      d('lamp-gone', 530, 440, 44, 'a bridge lamp is missing'),
-      d('extra-crate', 123, 483, 44, 'a crate climbed the stack'),
-      d('cat-gone', 402, 508, 42, 'the bridge cat slipped away'),
-    ],
-  },
-  {
-    id: 'harbour', name: 'Harbour at Dusk', paint: paintHarbour, seconds: 165, grade: 'Gentle',
-    blurb: 'The ferry has gone. The cat has not.',
-    diffs: [
-      d('extra-gull', 196, 168, 40, 'one gull too many'),
-      d('lighthouse-stripe', 533, 318, 42, 'a lighthouse stripe is missing'),
-      d('dark-window', 185, 283, 36, 'a lit window went dark'),
-      d('sail-colour', 168, 378, 52, 'the big sail changed colour'),
-      d('pier-sign', 70, 465, 52, 'the pier number changed'),
-      d('cat-gone', 458, 435, 42, 'the quay cat slipped away'),
-      d('flag-colour', 218, 233, 36, 'the rooftop flag changed colour'),
-      d('extra-fisher', 252, 512, 44, 'a second fisher appeared'),
-      d('barrel-gone', 197, 523, 40, 'a quay barrel rolled away'),
-    ],
-  },
-  {
-    id: 'market', name: 'Market Morning', paint: paintMarket, seconds: 165, grade: 'Warm',
-    blurb: 'Cheese, corn, and somebody is lying about the time.',
-    diffs: [
-      d('extra-bird', 330, 118, 38, 'one bird too many'),
-      d('clock-hands', 300, 188, 40, 'the tower clock tells a different time'),
-      d('melon', 130, 392, 42, 'a melon joined the tomatoes'),
-      d('awning-colour', 301, 337, 56, 'the middle awning changed colour'),
-      d('cheese-gone', 344, 416, 40, 'the cheese wheel is gone'),
-      d('market-sign', 300, 481, 54, 'the market sign lost a word'),
-      d('cat-gone', 64, 478, 40, 'the crate cat slipped away'),
-      d('extra-shopper', 318, 518, 44, 'a third shopper appeared'),
-      d('price-sign', 540, 471, 44, 'the flower price changed'),
-    ],
-  },
-  {
-    id: 'bakery', name: 'Before Opening', paint: paintBakery, seconds: 165, grade: 'Cosy',
-    blurb: 'Warm bread, one cold oven glove, nine quiet lies.',
-    diffs: [
-      d('sign-word', 300, 71, 54, 'the bakery sign lost its bread'),
-      d('curtain-colour', 96, 160, 50, 'the window curtains changed colour'),
-      d('lamp-gone', 470, 132, 42, 'a hanging lamp is missing'),
-      d('loaf-gone', 220, 270, 42, 'a loaf left the middle shelf'),
-      d('extra-jar', 548, 178, 38, 'an extra jam jar appeared'),
-      d('cake-colour', 420, 362, 46, 'the celebration cake changed colour'),
-      d('price-sign', 300, 452, 48, 'the rolls cost more in the copy'),
-      d('cat-gone', 88, 494, 42, 'the flour-sack cat slipped away'),
-      d('extra-customer', 542, 516, 44, 'a customer arrived before opening'),
-    ],
-  },
-  {
-    id: 'garden', name: 'The Garden Party', paint: paintGarden, seconds: 175, grade: 'Sunny',
-    blurb: 'Tea at noon. Somebody brought extra weather.',
-    diffs: [
-      d('extra-bird', 190, 96, 38, 'one bird too many'),
-      d('extra-balloon', 486, 140, 44, 'a third balloon joined the bunch'),
-      d('parasol-colour', 148, 212, 56, 'the parasol changed its stripes'),
-      d('sign-word', 300, 296, 54, 'the party sign lost its party'),
-      d('sunflower', 538, 362, 44, 'a sunflower grew overnight'),
-      d('teapot-colour', 344, 410, 44, 'the teapot changed colour'),
-      d('extra-guest', 92, 506, 44, 'a guest arrived uninvited'),
-      d('cat-gone', 424, 512, 42, 'the garden cat slipped away'),
-      d('lamp-gone', 556, 432, 44, 'the garden lamp is missing'),
-    ],
-  },
-  {
-    id: 'rooftops', name: 'Rooftops at Dusk', paint: paintRooftops, seconds: 190, grade: 'High',
-    blurb: 'Pigeons, laundry, and eleven lies above the street.',
-    diffs: [
-      d('extra-pigeon-flight', 268, 96, 38, 'one pigeon too many'),
-      d('tower-sign', 530, 215, 44, 'the water tower learned to sell tea'),
-      d('dark-dormer', 304, 317, 40, 'the dormer window went dark'),
-      d('chimney-pot', 253, 266, 38, 'a chimney pot appeared'),
-      d('laundry-colour', 200, 293, 40, 'the laundry changed colour'),
-      d('extra-pigeon', 214, 306, 38, 'a pigeon joined the ridge'),
-      d('aerial-bar', 356, 274, 44, 'the aerial grew a bar'),
-      d('dish-colour', 66, 392, 46, 'the dish turned sunset red'),
-      d('roof-sign', 300, 465, 58, 'the hotel lost its moon'),
-      d('extra-planter', 172, 506, 44, 'a planter appeared on the ridge'),
-      d('cat-gone', 300, 500, 42, 'the roof cat slipped away'),
-    ],
-  },
-  {
-    id: 'observatory', name: 'Observatory Hill', paint: paintObservatory, seconds: 180, grade: 'Keen',
-    blurb: 'Nine differences, and the owl saw all of them.',
-    diffs: [
-      d('moon-bite', 505, 85, 50, 'something took a bite of the moon'),
-      d('star-gone', 186, 82, 38, 'a constellation star went out'),
-      d('village-light', 120, 414, 40, 'one village light burns brighter'),
-      d('dark-window', 408, 425, 36, 'an observatory window went dark'),
-      d('telescope-tilt', 452, 318, 52, 'the telescope swung to a new star'),
-      d('lantern-gone', 466, 468, 42, 'a path lantern is missing'),
-      d('hill-sign', 248, 499, 56, 'the hill sign lost its number'),
-      d('owl-gone', 96, 424, 40, 'the owl left the pine'),
-      d('second-comet', 368, 150, 44, 'a second comet crossed'),
-    ],
-  },
-  {
-    id: 'greenhouse', name: 'The Greenhouse', paint: paintGreenhouse, seconds: 180, grade: 'Thorny',
-    blurb: 'Everything here is growing, including the differences.',
-    diffs: [
-      d('hanger-colour', 300, 242, 52, 'the middle hanging plant bloomed pink'),
-      d('sunflower', 444, 378, 46, 'a sunflower grew overnight'),
-      d('can-colour', 278, 500, 48, 'the watering can changed colour'),
-      d('drops', 206, 505, 40, 'the can is dripping'),
-      d('fern-sign', 415, 505, 58, 'the fern sign lost its arrow'),
-      d('extra-butterfly', 461, 356, 42, 'a second butterfly moved in'),
-      d('cat-gone', 96, 514, 42, 'the greenhouse cat slipped away'),
-      d('crate-gone', 159, 519, 42, 'a crate is missing'),
-      d('extra-hanger', 225, 322, 46, 'a pink plant hung itself up'),
-    ],
-  },
-  {
-    id: 'library', name: 'After Hours', paint: paintLibrary, seconds: 190, grade: 'Hushed',
-    blurb: 'Ten differences. Whisper when you find them.',
-    diffs: [
-      d('sign-word', 300, 64, 54, 'the sign stopped asking nicely'),
-      d('portrait-hat', 72, 140, 42, 'the founder is wearing a hat now'),
-      d('book-gone', 184, 134, 42, 'a red book left the top shelf'),
-      d('clock-hands', 532, 104, 42, 'the library clock jumped ahead'),
-      d('globe-colour', 98, 354, 48, 'the globe\'s oceans changed colour'),
-      d('ladder-gone', 521, 307, 54, 'the rolling ladder slid along the shelves'),
-      d('extra-reader', 149, 448, 46, 'the reader swapped hats'),
-      d('lamp-colour', 366, 411, 46, 'a reading lamp changed its shade'),
-      d('cat-gone', 452, 520, 42, 'the library cat slipped away'),
-      d('plant-gone', 559, 474, 46, 'the corner plant is missing'),
-    ],
-  },
-  {
-    id: 'clockshop', name: "The Clockmaker's Shop", paint: paintClockshop, seconds: 200, grade: 'Ticking',
-    blurb: 'Every clock disagrees. Twelve of them are lying.',
-    diffs: [
-      d('moon-bite', 532, 96, 42, 'something took a bite of the moon'),
-      d('shop-sign', 260, 57, 58, 'the shop lost its sons'),
-      d('great-clock', 260, 168, 56, 'the great clock jumped ahead'),
-      d('gear-colour', 108, 196, 50, 'the brass gear turned teal'),
-      d('extra-gear', 386, 214, 42, 'a gear joined the wall'),
-      d('small-clock', 392, 112, 44, 'a small clock jumped ahead'),
-      d('clock-gone', 66, 356, 42, 'a wall clock is missing'),
-      d('extra-bell', 481, 412, 42, 'a bell appeared on the shelf'),
-      d('tool-gone', 216, 462, 44, 'the tools left the bench'),
-      d('extra-customer', 330, 516, 44, 'a customer came in late'),
-      d('lamp-colour', 504, 330, 40, 'the hanging lamp turned green'),
-      d('cat-gone', 240, 522, 42, 'the shop cat slipped away'),
-    ],
-  },
-  {
-    id: 'fairground', name: 'Fairground Dusk', paint: paintFairground, seconds: 195, grade: 'Dizzy',
-    blurb: 'The wheel turns slowly. The lies do not.',
-    diffs: [
-      d('cabin-colour', 150, 112, 44, 'the top cabin changed colour'),
-      d('moon-bite', 528, 76, 44, 'something took a bite of the moon'),
-      d('balloon-gone', 58, 310, 46, 'the balloons floated off'),
-      d('tent-flag', 449, 205, 40, 'the carousel flag changed colour'),
-      d('horse-colour', 338, 356, 48, 'a carousel horse turned purple'),
-      d('prize-bear', 556, 344, 46, 'the prize bear changed colour'),
-      d('cat-gone', 352, 404, 40, 'the booth-roof cat slipped away'),
-      d('lamp-gone', 208, 432, 44, 'a fairground lamp is missing'),
-      d('sign-word', 302, 469, 54, 'the booth sign shrank the wheel'),
-      d('extra-guest', 94, 516, 44, 'another fairgoer appeared'),
-    ],
-  },
-  {
-    id: 'platform', name: 'The Night Platform', paint: paintPlatform, seconds: 195, grade: 'Midnight',
-    blurb: 'Last train, ten lies, one cat who lives here.',
-    diffs: [
-      d('moon-bite', 78, 68, 44, 'something took a bite of the moon'),
-      d('dark-window', 483, 247, 42, 'a station window went dark'),
-      d('station-sign', 465, 365, 62, 'the station sign lost its platform'),
-      d('clock-hands', 150, 168, 44, 'the platform clock jumped ahead'),
-      d('passenger-gone', 218, 362, 42, 'the passenger left her seat'),
-      d('lantern-gone', 574, 424, 46, 'a platform lamp is missing'),
-      d('cat-gone', 479, 410, 42, 'the station cat slipped away'),
-      d('suitcase', 154, 432, 44, 'a suitcase appeared on the bench'),
-      d('extra-traveller', 516, 484, 46, 'a second traveller appeared'),
-      d('poster-word', 151, 261, 52, 'the poster changed its mind'),
-    ],
-  },
-  {
-    id: 'snow', name: 'Snow Village', paint: paintSnow, seconds: 195, grade: 'Frosty',
-    blurb: 'Fresh snow, old footprints, ten things out of place.',
-    diffs: [
-      d('moon-bite', 84, 74, 44, 'something took a bite of the moon'),
-      d('chimney-smoke', 340, 152, 48, 'the middle chimney is smoking'),
-      d('window-dark', 93, 332, 38, 'a cottage window went dark'),
-      d('extra-pine', 44, 390, 48, 'a pine grew by the fence'),
-      d('wreath-colour', 469, 398, 42, 'the door wreath turned gold'),
-      d('cat-gone', 167, 428, 42, 'the porch cat slipped away'),
-      d('sled-colour', 222, 504, 46, 'the sled changed colour'),
-      d('sign-word', 357, 525, 56, 'the village sign lost its village'),
-      d('snowman-scarf', 512, 434, 44, 'the snowman changed his scarf'),
-      d('lamp-gone', 566, 424, 42, 'a village lamp is missing'),
-    ],
-  },
-  {
-    id: 'aquarium', name: 'The Deep End', paint: paintAquarium, seconds: 200, grade: 'Deep',
-    blurb: 'Hold your breath. The cat brought a helmet.',
-    diffs: [
-      d('extra-fish', 150, 196, 46, 'a big orange fish swam in'),
-      d('jellyfish-colour', 452, 148, 50, 'the jellyfish changed colour'),
-      d('extra-bubbles', 402, 238, 48, 'a column of bubbles rose'),
-      d('turtle-gone', 128, 336, 54, 'the turtle swam away'),
-      d('sign-word', 300, 359, 54, 'the sunken sign lost its end'),
-      d('seahorse', 548, 322, 44, 'a seahorse drifted in'),
-      d('coral-colour', 66, 478, 46, 'the coral turned purple'),
-      d('starfish-colour', 186, 528, 42, 'the starfish changed colour'),
-      d('chest-open', 302, 486, 52, 'the treasure chest is open'),
-      d('cat-gone', 494, 492, 46, 'the diving cat slipped away'),
-    ],
-  },
-  {
-    id: 'oasis', name: 'The Oasis Rest', paint: paintOasis, seconds: 200, grade: 'Parched',
-    blurb: 'Water, shade, and ten things out of place.',
-    diffs: [
-      d('extra-bird', 352, 70, 38, 'one bird too many'),
-      d('tent-flag', 189, 320, 40, 'the tent flag changed colour'),
-      d('dates-colour', 140, 322, 42, 'the dates ripened red'),
-      d('palm-gone', 462, 330, 52, 'a palm is missing'),
-      d('extra-camel', 120, 285, 48, 'a camel crossed the dune'),
-      d('saddle-colour', 450, 361, 44, 'the saddle changed colour'),
-      d('oasis-sign', 176, 441, 54, 'the oasis lost its rest'),
-      d('extra-jar', 348, 472, 42, 'a water jar appeared'),
-      d('extra-lily', 240, 486, 42, 'a lily opened on the pool'),
-      d('cat-gone', 508, 500, 42, 'the oasis cat slipped away'),
-    ],
-  },
-  {
-    id: 'lighthouse', name: 'The Last Postcard', paint: paintLighthouse, seconds: 210, grade: 'Last light',
-    blurb: 'Weather coming in. Eleven differences before it lands.',
-    diffs: [
-      d('extra-gull', 452, 196, 38, 'one gull too many'),
-      d('stripe-count', 305, 317, 48, 'a lighthouse stripe is missing'),
-      d('door-colour', 296, 397, 38, 'the lighthouse door changed colour'),
-      d('dark-window', 305, 281, 36, 'the lamp-room window went dark'),
-      d('chimney-smoke', 188, 380, 48, 'the cottage chimney is smoking'),
-      d('sail-colour', 518, 464, 46, 'the rowing boat sail changed colour'),
-      d('cat-gone', 144, 396, 40, 'the roof cat slipped away'),
-      d('rock-sign', 522, 541, 62, 'the warning sign lost its ending'),
-      d('crate-gone', 48, 528, 42, 'a crate is missing'),
-      d('extra-barrel', 351, 532, 42, 'a second barrel appeared'),
-      d('buoy-gone', 70, 430, 42, 'the harbour buoy drifted off'),
-    ],
-  },
+  canal, harbour, market, bakery,
+  garden, rooftops, observatory, greenhouse,
+  library, clockshop, fairground, platform,
+  snow, aquarium, oasis, lighthouse,
 ];
 
-export const TOTAL_DIFFS = SCENES.reduce((n, s) => n + s.diffs.length, 0);
+export const SETS = [
+  { id: 'stroll', label: 'STROLL', n: 5, seconds: 130, blurb: '5 broad lies' },
+  { id: 'detail', label: 'DETAIL', n: 8, seconds: 190, blurb: '8 lies, closer in' },
+  { id: 'expert', label: 'EXPERT', n: Infinity, seconds: 260, blurb: 'every lie on the card' },
+];
+
+export const TOTAL_LIES = SCENES.reduce((sum, s) => sum + s.diffs.length, 0);
+export const TOTAL_STAMPS = SCENES.length * SETS.length;
+
+export function setById(id) {
+  return SETS.find((s) => s.id === id) ?? SETS[1];
+}
+
+export function setIndex(id) {
+  return Math.max(0, SETS.findIndex((s) => s.id === id));
+}
+
+// The lies in play for one scene at one set, in curated order.
+export function activeDiffs(scene, setId) {
+  const set = setById(setId);
+  return scene.diffs.slice(0, Math.min(set.n, scene.diffs.length));
+}
+
+export function sceneById(id) {
+  return SCENES.find((s) => s.id === id) ?? SCENES[0];
+}

@@ -1,112 +1,135 @@
-// Mouse and keyboard: click either picture to mark, hold Space to
-// blink-compare, H for a hint, M for the lens, arrows plus Enter
-// for a keyboard-only hunt.
+// input.js — mouse and keyboard: clicking either card, the chips and
+// buttons, holding Space to blink-compare, and the arrows-plus-Enter hunt
+// for players who would rather not touch the mouse.
 
-import { PANELS, PANEL_W, PANEL_H, buttons } from './hud.js';
-import { markAt, useHint, startScene, cyclePlayMode, setPlayMode, cycleSet } from './state.js';
-import { SCENES } from './scenes.js';
-import { soundFound, soundMiss, soundHint, soundCleared } from './audio.js';
+import { VIEW_W, VIEW_H, PANEL_L, PANEL_R, BUTTONS, chipRect, albumCardAt } from './hud.js';
+import { PW, PH } from './paint.js';
+import {
+  clickLocal, useHint, cycleSet, cycleMode, startScene, nextScene,
+} from './state.js';
 
-export function attachInput(canvas, g, toLogical) {
-  const status = document.getElementById('status');
-  const announce = () => { if (status) status.textContent = g.message; };
+function toView(canvas, event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (event.clientX - rect.left) * VIEW_W / rect.width,
+    y: (event.clientY - rect.top) * VIEW_H / rect.height,
+  };
+}
 
-  function act(action) {
-    if (action === 'hint') {
-      if (useHint(g)) soundHint(g.muted);
-    } else if (action === 'lens') {
-      g.magnifier = !g.magnifier;
-    } else if (action === 'set') {
-      cycleSet(g);
-    } else if (action === 'album') {
-      g.showCollection = !g.showCollection;
-    } else if (action === 'mode') {
-      cyclePlayMode(g);
-    } else if (action === 'next') {
-      startScene(g, Math.min(SCENES.length - 1, g.scene + 1));
-    } else if (action === 'retry') {
-      startScene(g, g.scene);
-    } else if (action === 'again') {
-      if (g.mode === 'dailyDone') {
-        setPlayMode(g, 'campaign');
-      } else {
-        g.score = 0; g.results = []; g.unlocked = SCENES.length;
-        g.playMode = 'campaign';
-        startScene(g, 0);
-      }
-    } else if (action.startsWith('scene-')) {
-      const i = Number(action.slice(6));
-      if (i < g.unlocked) { g.showCollection = false; startScene(g, i); }
+function panelAt(x, y) {
+  for (const [index, panel] of [PANEL_L, PANEL_R].entries()) {
+    if (x >= panel.x && x <= panel.x + panel.w && y >= panel.y && y <= panel.y + panel.h) {
+      return { index, lx: x - panel.x, ly: y - panel.y };
     }
-    announce();
   }
+  return null;
+}
 
-  function mark(x, y, side) {
-    const wasMode = g.mode;
-    const result = markAt(g, x, y, side);
-    if (result === 'found') {
-      soundFound(g.streak, g.muted);
-      if (g.mode !== wasMode) soundCleared(g.muted);
-    } else if (result === 'miss') {
-      soundMiss(g.muted);
-    }
-    announce();
-  }
+export function attachInput(canvas, game, hooks) {
+  game.mouse = { x: -100, y: -100, inside: false };
+  game.cursor.visible = false;
 
-  canvas.addEventListener('pointermove', (e) => {
-    g.mouse = toLogical(e);
+  canvas.addEventListener('pointermove', (event) => {
+    const p = toView(canvas, event);
+    game.mouse.x = p.x;
+    game.mouse.y = p.y;
+    game.mouse.inside = true;
   });
-  canvas.addEventListener('pointerleave', () => { g.mouse = null; });
-  canvas.addEventListener('pointerdown', (e) => {
-    const p = toLogical(e);
-    g.mouse = p;
-    for (const b of buttons(g)) {
-      if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
-        act(b.id);
+  canvas.addEventListener('pointerleave', () => { game.mouse.inside = false; });
+
+  canvas.addEventListener('pointerdown', (event) => {
+    hooks.unlockAudio();
+    const p = toView(canvas, event);
+    if (game.albumOpen) {
+      const idx = albumCardAt(p.x, p.y);
+      if (idx >= 0) {
+        game.albumOpen = false;
+        startScene(game, idx);
+        hooks.ui();
+      } else {
+        game.albumOpen = false;
+        hooks.ui();
+      }
+      return;
+    }
+    const hit = panelAt(p.x, p.y);
+    if (hit) {
+      game.cursor.visible = false;
+      const wasPlaying = game.status === 'playing';
+      const result = clickLocal(game, hit.lx, hit.ly);
+      hooks.result(result, wasPlaying);
+      return;
+    }
+    for (let i = 0; i < 16; i++) {
+      const r = chipRect(i);
+      if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) {
+        startScene(game, i);
+        hooks.ui();
         return;
       }
     }
-    PANELS.forEach((panel, side) => {
-      const x = p.x - panel.x, y = p.y - panel.y;
-      if (x >= 0 && y >= 0 && x <= PANEL_W && y <= PANEL_H) mark(x, y, side);
-    });
-  });
-
-  window.addEventListener('keydown', (e) => {
-    const key = e.key.toLowerCase();
-    if (key === ' ' || key === 'b') {
-      g.blinking = true;
-      e.preventDefault();
-    } else if (key === 'h') act('hint');
-    else if (key === 'm') act('lens');
-    else if (key === 'd') act('mode');
-    else if (key === 's') act('set');
-    else if (key === 'c') act('album');
-    else if (key === 'n' && g.mode === 'cleared') act('next');
-    else if (key === 'r' && g.mode === 'timedout') act('retry');
-    else if ('1234567890-='.includes(key)) act(`scene-${'1234567890-='.indexOf(key)}`);
-    else if (key.startsWith('arrow')) {
-      g.mouse = null;
-      const step = e.shiftKey ? 42 : 16;
-      if (key === 'arrowleft') g.cursor.x -= step;
-      if (key === 'arrowright') g.cursor.x += step;
-      if (key === 'arrowup') g.cursor.y -= step;
-      if (key === 'arrowdown') g.cursor.y += step;
-      if (g.cursor.x < 0) { g.cursor.side = 0; g.cursor.x = Math.max(0, g.cursor.x); }
-      if (g.cursor.x > PANEL_W) { g.cursor.side = 1; g.cursor.x = PANEL_W; }
-      g.cursor.x = Math.max(0, Math.min(PANEL_W, g.cursor.x));
-      g.cursor.y = Math.max(0, Math.min(PANEL_H, g.cursor.y));
-      e.preventDefault();
-    } else if (key === 'tab') {
-      g.cursor.side = 1 - g.cursor.side;
-      e.preventDefault();
-    } else if (key === 'enter') {
-      if (g.mode === 'cleared') act('next');
-      else if (g.mode === 'timedout') act('retry');
-      else mark(g.cursor.x, g.cursor.y, g.cursor.side);
+    for (const b of BUTTONS) {
+      if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
+        pressButton(game, b.id, hooks);
+        return;
+      }
+    }
+    // Clicking the mode line cycles the mode, same as D.
+    if (p.x < 420 && p.y > 78 && p.y < 102) {
+      cycleMode(game);
+      hooks.ui();
     }
   });
-  window.addEventListener('keyup', (e) => {
-    if (e.key === ' ' || e.key.toLowerCase() === 'b') g.blinking = false;
+
+  window.addEventListener('keydown', (event) => {
+    const key = event.key.toLowerCase();
+    if (key === ' ' || key.startsWith('arrow') || key === 'tab') event.preventDefault();
+    hooks.unlockAudio();
+    if (key === ' ') {
+      if (!event.repeat && game.blinkMeter > 0.05 && game.status === 'playing') {
+        game.blinking = true;
+        hooks.blink();
+      }
+      return;
+    }
+    if (key === 'h') { hooks.result(useHint(game), true); return; }
+    if (key === 'm') { game.lensOn = !game.lensOn; hooks.ui(); return; }
+    if (key === 's') { cycleSet(game); hooks.ui(); return; }
+    if (key === 'd') { cycleMode(game); hooks.ui(); return; }
+    if (key === 'c') { game.albumOpen = !game.albumOpen; hooks.ui(); return; }
+    if (key === 'r') { startScene(game, game.sceneIdx); hooks.ui(); return; }
+    if (key === 'tab') {
+      game.cursor.visible = true;
+      game.cursor.panel = game.cursor.panel === 0 ? 1 : 0;
+      return;
+    }
+    if (key.startsWith('arrow')) {
+      game.cursor.visible = true;
+      const step = event.shiftKey ? 42 : 14;
+      if (key === 'arrowleft') game.cursor.x -= step;
+      if (key === 'arrowright') game.cursor.x += step;
+      if (key === 'arrowup') game.cursor.y -= step;
+      if (key === 'arrowdown') game.cursor.y += step;
+      game.cursor.x = Math.max(8, Math.min(PW - 8, game.cursor.x));
+      game.cursor.y = Math.max(8, Math.min(PH - 8, game.cursor.y));
+      return;
+    }
+    if (key === 'enter') {
+      if (game.status === 'cleared') { nextScene(game); hooks.ui(); return; }
+      if (game.status === 'failed') { startScene(game, game.sceneIdx); hooks.ui(); return; }
+      game.cursor.visible = true;
+      hooks.result(clickLocal(game, game.cursor.x, game.cursor.y), true);
+    }
   });
+
+  window.addEventListener('keyup', (event) => {
+    if (event.key === ' ') game.blinking = false;
+  });
+}
+
+function pressButton(game, id, hooks) {
+  if (id === 'set') { cycleSet(game); hooks.ui(); }
+  else if (id === 'hint') hooks.result(useHint(game), true);
+  else if (id === 'lens') { game.lensOn = !game.lensOn; hooks.ui(); }
+  else if (id === 'album') { game.albumOpen = !game.albumOpen; hooks.ui(); }
 }
