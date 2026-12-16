@@ -10,7 +10,10 @@ the shutters go up, a library after hours, a lighthouse in weather — are each
 printed twice, side by side. The second printing is a copy, and the copy
 lies: a boat cabin changes colour, a sign loses a word, a clock jumps an
 hour, a window lights up before its time, and the black cat who lives in
-every card has quietly moved. There are 160 lies in the album. Ring them all.
+every card has quietly moved. There are 160 lies in the album, and every
+card is printed by day and by night, so the sixteen postcards make 96 hunts
+across the three sets. Ring them all. Every lie you catch is named in the
+ledger strip under the cards, numbered to match its ring.
 
 ## How it plays
 
@@ -30,8 +33,12 @@ every card has quietly moved. There are 160 lies in the album. Ring them all.
 - **Scoring with streaks.** Consecutive finds pay more; a wrong click costs
   5 seconds and breaks the streak. The clock turns amber under a minute and
   red, ticking, under ten seconds.
+- **Day and night printings.** N flips the card to its night printing: one
+  indigo wash and the same fixed stars over both cards, and at stroll or
+  detail a rotated handful of lies, so the same set hunts differently after
+  dark. Expert rings every lie in either light.
 - **Keyboard hunting.** Arrow keys move a crosshair, Tab switches cards,
-  Enter rings. S cycles the set, D the mode, R reprints the card.
+  Enter rings. S cycles the set, D the mode, N the printing, R reprints.
 
 Both printings share one animation clock — gulls flap, steam curls, the
 lighthouse beam sweeps in step — so honest motion never gives a lie away.
