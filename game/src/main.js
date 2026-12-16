@@ -80,6 +80,33 @@ function paintPanel(panel, variant, t) {
   c.clip();
   c.translate(panel.x, panel.y);
   scene.paint(c, { v: variant, active, t });
+  if (game.printing === 1) {
+    // The night printing: one indigo wash and the same fixed stars over
+    // both cards, so the light changes and no lie is betrayed by it.
+    c.fillStyle = 'rgba(24,32,86,0.34)';
+    c.fillRect(0, 0, PW, PH);
+    c.fillStyle = 'rgba(255,244,200,0.85)';
+    let seed = 987654321;
+    const rand = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+    for (let i = 0; i < 70; i++) {
+      const sx = rand() * PW, sy = rand() * PH * 0.55, sr = 0.8 + rand() * 1.6;
+      c.beginPath();
+      c.arc(sx, sy, sr, 0, Math.PI * 2);
+      c.fill();
+    }
+    // A printed moon in the corner of each card, identical on both.
+    c.fillStyle = '#f4e3ae';
+    c.beginPath();
+    c.arc(PW - 52, 48, 21, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(24,32,86,0.55)';
+    c.beginPath();
+    c.arc(PW - 42, 42, 18, 0, Math.PI * 2);
+    c.fill();
+  }
   c.restore();
 }
 

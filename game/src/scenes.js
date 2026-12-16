@@ -27,6 +27,13 @@ export const SETS = [
 
 export const TOTAL_LIES = SCENES.reduce((sum, s) => sum + s.diffs.length, 0);
 export const TOTAL_STAMPS = SCENES.length * SETS.length;
+// Every postcard is printed twice, by day and by night, and each printing
+// can be hunted at three sets: 16 cards x 2 printings x 3 sets of hunts.
+export const PRINTINGS = [
+  { id: 'day', label: 'DAY PRINTING' },
+  { id: 'night', label: 'NIGHT PRINTING' },
+];
+export const TOTAL_HUNTS = SCENES.length * PRINTINGS.length * SETS.length;
 
 export function setById(id) {
   return SETS.find((s) => s.id === id) ?? SETS[1];
@@ -36,10 +43,17 @@ export function setIndex(id) {
   return Math.max(0, SETS.findIndex((s) => s.id === id));
 }
 
-// The lies in play for one scene at one set, in curated order.
-export function activeDiffs(scene, setId) {
+// The lies in play for one scene at one set, in curated order. The night
+// printing rotates the lie list before the set is cut, so a stroll or
+// detail hunt at night rings a different handful than the same set by
+// day; expert always rings every lie on the card, in either light.
+export function activeDiffs(scene, setId, printing = 0) {
   const set = setById(setId);
-  return scene.diffs.slice(0, Math.min(set.n, scene.diffs.length));
+  const n = Math.min(set.n, scene.diffs.length);
+  if (!printing || n >= scene.diffs.length) return scene.diffs.slice(0, n);
+  const cut = 3 % scene.diffs.length;
+  const rotated = [...scene.diffs.slice(cut), ...scene.diffs.slice(0, cut)];
+  return rotated.slice(0, n);
 }
 
 export function sceneById(id) {

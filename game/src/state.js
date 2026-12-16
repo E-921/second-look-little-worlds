@@ -36,8 +36,10 @@ export function newGame(stamps = emptyStamps()) {
   const game = {
     mode: 'campaign',
     setId: 'detail',
+    printing: 0, // 0 day printing, 1 night printing (key N)
     sceneIdx: 0,
     found: new Set(),
+    foundOrder: [], // lie ids in the order caught, for the ledger strip
     score: 0,
     streak: 0,
     bestStreak: 0,
@@ -67,13 +69,25 @@ export function sceneOf(game) {
 }
 
 export function diffsOf(game) {
-  return activeDiffs(sceneOf(game), game.setId);
+  return activeDiffs(sceneOf(game), game.setId, game.printing);
+}
+
+// Flip the same postcard to its other printing and deal the hunt again:
+// night light, and at stroll/detail a rotated handful of lies.
+export function togglePrinting(game) {
+  game.printing = game.printing ? 0 : 1;
+  startScene(game, game.sceneIdx, game.setId);
+  game.message = game.printing
+    ? 'The night printing. Same card, colder light, lies dealt afresh.'
+    : 'Back to the day printing.';
+  return game.printing;
 }
 
 export function startScene(game, sceneIdx, setId = game.setId) {
   game.sceneIdx = ((sceneIdx % SCENES.length) + SCENES.length) % SCENES.length;
   game.setId = setId;
   game.found = new Set();
+  game.foundOrder = [];
   game.streak = 0;
   game.misses = 0;
   game.hintsUsed = 0;
@@ -134,6 +148,7 @@ export function clickLocal(game, x, y) {
     return { type: 'miss', penalty };
   }
   game.found.add(best.id);
+  game.foundOrder.push(best.id);
   game.streak += 1;
   game.bestStreak = Math.max(game.bestStreak, game.streak);
   const gained = points(game, 100 + (game.streak - 1) * 25);

@@ -6,6 +6,7 @@ import { VIEW_W, VIEW_H, PANEL_L, PANEL_R, BUTTONS, chipRect, albumCardAt } from
 import { PW, PH } from './paint.js';
 import {
   clickLocal, useHint, cycleSet, cycleMode, startScene, nextScene,
+  togglePrinting,
 } from './state.js';
 
 function toView(canvas, event) {
@@ -74,8 +75,8 @@ export function attachInput(canvas, game, hooks) {
         return;
       }
     }
-    // Clicking the mode line cycles the mode, same as D.
-    if (p.x < 420 && p.y > 78 && p.y < 102) {
+    // Clicking the mode pills cycles the mode, same as D.
+    if (p.x < 360 && p.y > 70 && p.y < 94) {
       cycleMode(game);
       hooks.ui();
     }
@@ -96,6 +97,7 @@ export function attachInput(canvas, game, hooks) {
     if (key === 'm') { game.lensOn = !game.lensOn; hooks.ui(); return; }
     if (key === 's') { cycleSet(game); hooks.ui(); return; }
     if (key === 'd') { cycleMode(game); hooks.ui(); return; }
+    if (key === 'n') { togglePrinting(game); hooks.ui(); return; }
     if (key === 'c') { game.albumOpen = !game.albumOpen; hooks.ui(); return; }
     if (key === 'r') { startScene(game, game.sceneIdx); hooks.ui(); return; }
     if (key === 'tab') {
@@ -131,5 +133,6 @@ function pressButton(game, id, hooks) {
   if (id === 'set') { cycleSet(game); hooks.ui(); }
   else if (id === 'hint') hooks.result(useHint(game), true);
   else if (id === 'lens') { game.lensOn = !game.lensOn; hooks.ui(); }
+  else if (id === 'printing') { togglePrinting(game); hooks.ui(); }
   else if (id === 'album') { game.albumOpen = !game.albumOpen; hooks.ui(); }
 }
