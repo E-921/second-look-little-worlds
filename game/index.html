@@ -1,18 +1,41 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Second Look — spot the difference</title>
+<title>Second Look: Little Worlds — a spot-the-difference postcard album</title>
+<meta name="description" content="Sixteen hand-painted postcards, each printed twice. The copy carries quiet lies: ring all 160 across stroll, detail and expert sets.">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d3a3a; }
-  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
-  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #1d3a3a;
+    min-height: 100%;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  main {
+    width: min(1280px, 100vw);
+    line-height: 0;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    cursor: crosshair;
+    touch-action: manipulation;
+  }
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Second Look: two near-identical postcards side by side. Click a difference on either picture to mark it. Hold Space to blink-compare, H for a hint, M for the magnifier."></canvas>
-<p id="status" role="status" aria-live="polite"></p>
+<main>
+  <canvas id="game" width="1280" height="800" aria-label="Second Look: Little Worlds. Two printings of one postcard sit side by side; click either card to ring the differences hidden in the copy."></canvas>
+</main>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
